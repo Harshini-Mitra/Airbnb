@@ -1,10 +1,13 @@
-"""Train a nightly-price model on all Australian listings and compare it with a simple baseline.
+"""Train a nightly-price model for one country and compare it with a simple baseline.
 
-Usage: python src/train.py
-Writes models/lgbm.txt, reports/metrics.json, reports/shap_importance.csv, data/processed/predictions.parquet
+Usage: python src/train.py [country ...]      (default: every country in src/countries.py)
+Writes models/<country>/lgbm.txt, reports/<country>/metrics.json, reports/<country>/shap_importance.csv,
+       data/processed/<country>/predictions.parquet
+Errors are in the country's own currency (the "_$" suffix in metric names means "money", not USD).
 """
 from pathlib import Path
 import json
+import sys
 
 import lightgbm as lgb
 import numpy as np
@@ -12,8 +15,10 @@ import pandas as pd
 import shap
 from sklearn.model_selection import GroupKFold
 
+from countries import COUNTRIES
+
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "data" / "processed" / "listings_clean.parquet"
+PROCESSED = ROOT / "data" / "processed"
 MODELS = ROOT / "models"
 REPORTS = ROOT / "reports"
 
@@ -62,8 +67,9 @@ def baseline_predict(train: pd.DataFrame, test: pd.DataFrame) -> np.ndarray:
     return pred.fillna(train["price"].median()).values
 
 
-def main() -> None:
-    df = pd.read_parquet(DATA).reset_index(drop=True)
+def main(country: str) -> None:
+    df = pd.read_parquet(PROCESSED / country / "listings_clean.parquet").reset_index(drop=True)
+    models, reports = MODELS / country, REPORTS / country
     X, y = prep(df), df["log_price"].values
 
     # Group folds by host so a multi-listing host's near-identical listings
@@ -97,22 +103,24 @@ def main() -> None:
 
     # Final model on all data
     final = lgb.train(PARAMS, lgb.Dataset(X, y), int(np.mean(best_iters)))
-    MODELS.mkdir(exist_ok=True); REPORTS.mkdir(exist_ok=True)
-    final.save_model(str(MODELS / "lgbm.txt"))
+    models.mkdir(parents=True, exist_ok=True); reports.mkdir(parents=True, exist_ok=True)
+    final.save_model(str(models / "lgbm.txt"))
 
     sample = X.sample(5000, random_state=0)
     sv = shap.TreeExplainer(final).shap_values(sample)
     imp = pd.Series(np.abs(sv).mean(0), index=FEATURES).sort_values(ascending=False)
-    imp.to_csv(REPORTS / "shap_importance.csv", header=["mean_abs_shap_log_price"])
+    imp.to_csv(reports / "shap_importance.csv", header=["mean_abs_shap_log_price"])
 
     df["value_gap_pct"] = (df.price / df.pred_price - 1) * 100
-    df.to_parquet(ROOT / "data" / "processed" / "predictions.parquet", index=False)
-    (REPORTS / "metrics.json").write_text(json.dumps(res, indent=2))
+    df.to_parquet(PROCESSED / country / "predictions.parquet", index=False)
+    (reports / "metrics.json").write_text(json.dumps(res, indent=2))
 
+    print(f"== {COUNTRIES[country]['name']}")
     print(json.dumps({k: res[k] for k in ("n_listings", "baseline", "lightgbm")}, indent=2))
     print("\nTop 15 features (mean |SHAP| on log price):")
     print(imp.head(15).round(3).to_string())
 
 
 if __name__ == "__main__":
-    main()
+    for c in sys.argv[1:] or list(COUNTRIES):
+        main(c)

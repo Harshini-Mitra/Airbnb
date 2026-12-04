@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Airbnb Prices, Mapped</title>
-<meta name="description" content="68,595 Australian Airbnb listings, mapped and modelled. Scroll to explore, then price your own place.">
+<meta name="description" content="Airbnb listings in six countries, mapped and modelled. Scroll to explore, then price your own place.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -31,12 +31,19 @@ a{color:var(--gold)}
 .hud i,.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0;box-shadow:0 0 8px currentColor}
 .place{position:absolute;top:24px;right:max(5vw,16px);font:600 13px Inter,sans-serif;color:var(--muted);text-align:right;transition:opacity .4s}
 .place b{display:block;font:800 22px Archivo,sans-serif;font-stretch:118%;color:var(--ink)}
-.badge{position:absolute;top:24px;left:max(5vw,16px);z-index:2;display:flex;flex-wrap:wrap;gap:8px;font-size:13px;font-weight:500}
+.badge{position:absolute;top:24px;left:max(5vw,16px);z-index:2;display:flex;flex-wrap:wrap;gap:8px;font-size:13px;font-weight:500;max-width:calc(100% - max(10vw,32px) - 230px)}
+.badge button,.badge span{flex:none}
+.badge{transition:opacity .35s}.badge.away{opacity:0;pointer-events:none}
 .badge span{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:rgba(10,21,36,.88)}
-.badge .live i{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 0 rgba(95,224,138,.6);animation:pulse 2s infinite}
+.badge button{font:500 13px Inter,sans-serif;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:rgba(10,21,36,.88);transition:color .2s,border-color .2s,background .2s}
+.badge button:hover{color:var(--ink);border-color:#2f4566}
+.badge button[aria-pressed=true]{color:var(--ink);border-color:rgba(95,224,138,.5);background:rgba(20,44,40,.9)}
+.badge button i{display:none;width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 0 rgba(95,224,138,.6);animation:pulse 2s infinite}
+.badge button[aria-pressed=true] i{display:inline-block}
 .badge .soon{color:var(--muted);border-style:dashed}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(95,224,138,.55)}70%{box-shadow:0 0 0 9px rgba(95,224,138,0)}100%{box-shadow:0 0 0 0 rgba(95,224,138,0)}}
-.steps{position:relative;margin-top:-100vh;margin-top:-100svh;z-index:1}
+.steps{position:relative;margin-top:-100vh;margin-top:-100svh;z-index:1;pointer-events:none}
+.steps .intro,.steps .cap{pointer-events:auto}
 .st{min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:0 max(5vw,16px)}
 .st:first-child{min-height:120vh}
 .cap{max-width:420px;background:rgba(10,21,36,.88);box-shadow:0 20px 60px -20px rgba(0,0,0,.7);border:1px solid var(--line);border-radius:16px;padding:22px 24px}
@@ -44,7 +51,7 @@ a{color:var(--gold)}
 .cap p{margin:0;color:#c3d0de}
 .intro{max-width:640px}
 .intro h1{font-size:clamp(40px,7vw,84px);line-height:.98;margin:0 0 18px;font-weight:900;letter-spacing:-.01em;text-wrap:balance}
-.intro h1 span{background:linear-gradient(90deg,var(--r3),var(--r4),var(--r5));-webkit-background-clip:text;background-clip:text;color:transparent}
+.intro h1 .hl{background:linear-gradient(90deg,var(--r3),var(--r4),var(--r5));-webkit-background-clip:text;background-clip:text;color:transparent}
 .intro p{font-size:clamp(17px,1.6vw,20px);color:#c3d0de;max-width:46ch;margin:0}
 .cue{display:inline-flex;align-items:center;gap:10px;margin-top:28px;color:var(--muted);font-size:14px}
 .cue i{width:22px;height:34px;border:2px solid var(--muted);border-radius:12px;position:relative}
@@ -125,8 +132,8 @@ footer h3{color:var(--ink)}
 .rv.in{opacity:1;transform:none}
 .rv.d1{transition-delay:.12s}.rv.d2{transition-delay:.24s}
 .t i{transition:width 1.3s cubic-bezier(.2,.7,.2,1)}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rv{opacity:1;transform:none;transition:none}.t i{transition:none}.cue i::after,.badge .live i{animation:none}}
-@media(max-width:860px){.two,.grid,footer .cols{grid-template-columns:minmax(0,1fr)}.tag{position:static;order:-1}.vign{background:linear-gradient(0deg,rgba(6,13,24,.9) 0%,rgba(6,13,24,.2) 55%,rgba(6,13,24,.5) 100%)}.st{align-items:flex-end;padding-bottom:10vh}.intro h1{font-size:clamp(36px,10vw,52px)}.place{top:68px}.badge{top:18px;left:16px;right:16px}.hud{top:128px;bottom:auto;right:16px;flex-direction:column;align-items:flex-end;gap:2px;font-size:12px}.cue{margin-top:16px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rv{opacity:1;transform:none;transition:none}.t i{transition:none}.cue i::after,.badge button i{animation:none}}
+@media(max-width:860px){.two,.grid,footer .cols{grid-template-columns:minmax(0,1fr)}.tag{position:static;order:-1}.vign{background:linear-gradient(0deg,rgba(6,13,24,.9) 0%,rgba(6,13,24,.2) 55%,rgba(6,13,24,.5) 100%)}.st{align-items:flex-end;padding-bottom:10vh}.intro h1{font-size:clamp(36px,10vw,52px)}.place{top:68px}.badge{top:18px;left:0;right:0;max-width:none;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0 16px}.badge::-webkit-scrollbar{display:none}.hud{top:128px;bottom:auto;right:16px;flex-direction:column;align-items:flex-end;gap:2px;font-size:12px}.cue{margin-top:16px}}
 @media(max-width:520px){.duel,.row{grid-template-columns:minmax(0,1fr)}.bar,.cmp .bar{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 4.2em;gap:10px;font-size:14px}}
 </style>
 </head>
@@ -137,27 +144,27 @@ footer h3{color:var(--ink)}
     <canvas id="hc"></canvas><canvas id="sc"></canvas>
     <div class="vign"></div>
     <div class="place" id="place"></div>
-    <div class="badge"><span class="live"><i></i>Australia: live</span><span class="soon">More countries coming soon</span></div>
+    <nav class="badge" id="countries" aria-label="Choose a country"></nav>
     <div class="hud" id="hud"></div>
   </div>
   <div class="steps">
     <div class="st"><div class="intro">
-      <h1>What does a night in Australia <span>really cost?</span></h1>
-      <p>68,595 Airbnb listings across 11 regions, mapped and modelled. Every light is a place to stay, glowing warmer the more it charges.</p>
+      <h1>What does a night in <span id="cName">Australia</span> <span class="hl">really cost?</span></h1>
+      <p id="introP">Airbnb listings, mapped and modelled. Every light is a place to stay, glowing warmer the more it charges.</p>
       <div class="cue"><i></i>Scroll to fly in</div>
       <div class="load" id="load">Loading listings…</div>
     </div></div>
-    <div class="st"><div class="cap rv"><h2>Lights along the coast</h2><p id="c1">Each light is one listing. Seen from above, they cluster in the cities and along the coast, and the inland stays dark.</p></div></div>
-    <div class="st"><div class="cap rv"><h2 id="c2h">Sydney</h2><p id="c2"></p></div></div>
-    <div class="st"><div class="cap rv"><h2>Bondi and the eastern beaches</h2><p id="c3"></p></div></div>
+    <div class="st"><div class="cap rv"><h2 id="c1h">Every light is a listing</h2><p id="c1"></p></div></div>
+    <div class="st"><div class="cap rv"><h2 id="c2h"></h2><p id="c2"></p></div></div>
+    <div class="st"><div class="cap rv"><h2 id="c3h"></h2><p id="c3"></p></div></div>
     <div class="st" style="min-height:70vh"></div>
   </div>
 </section>
 
 <section class="ch"><div class="wrap two">
   <div class="rv">
-    <h2>Holiday coasts cost more than the big cities</h2>
-    <p class="lede">Median nightly price for every active listing in each region.</p>
+    <h2 id="regH"></h2>
+    <p class="lede" id="regLede"></p>
     <p class="callout" id="regCall"></p>
   </div>
   <div class="bars rv d1" id="regions"></div>
@@ -167,19 +174,19 @@ footer h3{color:var(--ink)}
   <div class="rv">
     <h2>Size and location set most of the price</h2>
     <p class="lede">How much each feature moves the full model's prediction, on average (mean absolute SHAP value). Longer bar, bigger influence.</p>
-    <p class="callout">Amenities matter less than you might think: a pool is the only one that comes close to the top ten.</p>
+    <p class="callout" id="drvCall"></p>
   </div>
   <div class="bars rv d1" id="drivers"></div>
 </div></section>
 
 <section class="ch" style="padding-top:0"><div class="wrap">
   <div class="rv">
-    <h2>A quarter more accurate than a rule of thumb</h2>
+    <h2 id="accH">Better than a rule of thumb</h2>
     <p class="lede">Average miss per night, tested on hosts the model never saw (5-fold cross-validation grouped by host).</p>
   </div>
   <div class="duel">
-    <div class="card rv d1"><div class="num" data-count="" id="baseNum">$0</div><div class="lab">Rule of thumb: median price for the same region, space and bedroom count</div><dl id="baseDl"></dl></div>
-    <div class="card win rv d2"><div class="num" data-count="" id="lgbNum">$0</div><div class="lab">LightGBM model using 37 features: size, location, amenities, reviews and host details</div><dl id="lgbDl"></dl></div>
+    <div class="card rv d1"><div class="num" id="baseNum">–</div><div class="lab">Rule of thumb: median price for the same region, space and bedroom count</div><dl id="baseDl"></dl></div>
+    <div class="card win rv d2"><div class="num" id="lgbNum">–</div><div class="lab">LightGBM model using 37 features: size, location, amenities, reviews and host details</div><dl id="lgbDl"></dl></div>
   </div>
   <p class="gain rv" id="gain"></p>
 </div></section>
@@ -187,10 +194,11 @@ footer h3{color:var(--ink)}
 <section class="ch tool" id="estimate"><div class="wrap">
   <div class="rv">
     <h2>Price your own place</h2>
-    <p class="lede">Describe a listing and the model prices it instantly, right in your browser. This version uses only what you can type in, so it misses by <b id="appMae">$102</b> on average.</p>
+    <p class="lede">Describe a listing and the model prices it instantly, right in your browser. This version uses only what you can type in, so it misses by <b id="appMae">–</b> on average.</p>
   </div>
   <div class="grid rv d1">
     <form id="f" autocomplete="off">
+      <label>Country<select id="country"></select></label>
       <div class="presets" id="presets">Try:</div>
       <div class="row">
         <label>Region<select id="region"></select></label>
@@ -206,7 +214,7 @@ footer h3{color:var(--ink)}
     </form>
     <div class="tag" aria-live="polite">
       <div>
-        <div class="big" id="price">$–</div>
+        <div class="big" id="price">–</div>
         <div class="range" id="range">Loading model…</div>
       </div>
       <div class="cmp" id="cmp"></div>
@@ -223,9 +231,9 @@ footer h3{color:var(--ink)}
 </div></section>
 
 <footer><div class="wrap cols">
-  <div><h3>About this project</h3><p>A data science project predicting Airbnb prices, starting with Australia; more countries are coming soon. It covers data cleaning in pandas, a LightGBM model explained with SHAP, and this page, which runs the model in the browser.</p><a class="gh" id="ghLink" href="https://github.com/Harshini-Mitra/Airbnb">View the code on GitHub</a></div>
-  <div><h3>Data</h3><p><a href="https://insideairbnb.com/get-the-data/">Inside Airbnb</a>, listings scraped September 2026, covering every state except the NT and ACT. Removed: listings without a price, with no reviews in the past year, with a minimum stay of 30+ nights, or with extreme prices.</p></div>
-  <div><h3>Limits</h3><p>These are advertised prices on one date, not what guests paid, and prices move with the season. The SHAP chart shows association, not cause: reviews per month partly reflects demand, which price itself affects.</p></div>
+  <div><h3>About this project</h3><p>A data science project predicting Airbnb prices, country by country: six so far, with more coming. It covers data cleaning in pandas, a LightGBM model explained with SHAP, and this page, which runs the model in the browser.</p><a class="gh" id="ghLink" href="https://github.com/Harshini-Mitra/Airbnb">View the code on GitHub</a></div>
+  <div><h3>Data</h3><p><a href="https://insideairbnb.com/get-the-data/">Inside Airbnb</a>, listings scraped September to November 2026: every city Inside Airbnb publishes in <span id="ftCountries"></span>. India was requested but Inside Airbnb has no Indian data yet. Prices are in each country's own currency. Removed: listings without a price, with no reviews in the past year, with a minimum stay of 30+ nights, or with extreme prices.</p></div>
+  <div><h3>Limits</h3><p>These are advertised prices on one date, not what guests paid, and prices move with the season. Coverage is uneven: Japan is Tokyo only, and the US and Canada are a set of cities, not the whole country. Very large countries show a random sample of listings on the map; their models use all of them. The SHAP chart shows association, not cause: reviews per month partly reflects demand, which price itself affects.</p></div>
 </div></footer>
 
 <script src="predict.js"></script>
@@ -233,8 +241,10 @@ footer h3{color:var(--ink)}
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const money = v => '$' + Math.round(v).toLocaleString('en-AU');
-const nice = s => (s === s.toUpperCase() ? s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : s).replace(/ (Shire|City) Council$/i, '').replace(/ Council$/i, '');
+let CUR = {symbol: '$'}, COUNTRY = null, LIST = [];
+const money = v => CUR.symbol + Math.round(v).toLocaleString('en-AU');
+const fmtN = v => Math.round(v).toLocaleString('en-AU');
+const nice = s => (s === s.toUpperCase() ? s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : s).replace(/ (Shire|City) Council$/i, '').replace(/ Council$/i, '').replace(/ Ku$/, '');
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const RAMP = ['#34508f','#6a5fd0','#c45ca6','#ff7a5a','#ffd27a'];
 const DIM = '#1a2840';
@@ -266,11 +276,9 @@ const hc = $('hc'), sc = $('sc'), hero = $('hero');
 // Rough, hand-simplified coastline: context at country scale only, faded out as you zoom in
 const COAST = [[[142.5,-10.7],[143.5,-12.5],[145.3,-14.9],[145.4,-16.4],[146.3,-18.9],[148.8,-20.3],[150.8,-22.6],[151.3,-23.9],[153.2,-25.9],[153.6,-28.2],[153.2,-30.2],[152.9,-31.4],[151.5,-33.3],[151.2,-34],[150.6,-35.2],[150.1,-36.3],[149.9,-37.5],[148,-37.8],[146.3,-39.1],[144.9,-37.9],[144.6,-38.3],[143.5,-38.8],[141.6,-38.4],[140,-37.6],[139.6,-36.9],[138.9,-35.5],[138.5,-35],[138.1,-34.2],[137.8,-35.1],[136.9,-35.3],[137.4,-34],[137.8,-32.9],[136.2,-34.5],[135.2,-34.8],[134.2,-32.9],[132.6,-31.9],[131.1,-31.5],[129,-31.7],[126.1,-32.3],[124,-33],[123.6,-33.9],[121.9,-33.8],[119.9,-34],[118,-35],[116.6,-35],[115.1,-34.3],[115.7,-33.3],[115.7,-31.8],[115,-29.5],[114.2,-28.1],[113.5,-26.5],[113.7,-24.5],[114,-21.9],[116.7,-20.6],[118.8,-20.3],[121,-19.5],[122.2,-17.9],[123,-16.4],[124.4,-15.5],[126,-14.2],[127.7,-14.1],[129.4,-14.9],[129.8,-13.5],[130.6,-12.4],[132.6,-11.4],[132.9,-12.3],[135,-12.1],[136.8,-12.2],[136.4,-13.3],[135.5,-14.9],[137,-15.9],[139.3,-17.4],[140.8,-17.4],[141.6,-15],[141.5,-12.6],[142.5,-10.7]],
   [[144.6,-40.7],[146.6,-41.1],[148.3,-40.9],[148.3,-42],[147.9,-43.2],[146.9,-43.6],[145.9,-43.5],[145.2,-42.3],[144.7,-41.2],[144.6,-40.7]]];
-const VIEWS = [
-  {lon: 134, lat: -26.8, span: 34.5, name: 'Australia', sub: '11 regions'},
-  {lon: 151.13, lat: -33.84, span: .42, name: 'Sydney', sub: 'New South Wales'},
-  {lon: 151.255, lat: -33.895, span: .07, name: 'Bondi', sub: 'Eastern beaches, Sydney'},
-];
+let VIEWS = [];
+let OUTLINE = []; // only Australia has a hand-drawn outline
+let LABELS = []; // [lon, lat, name, n] per region, drawn at country scale
 let introT = RM ? 1 : 0, introStart = 0, heroVisible = true;
 let heroP = 0, heroTarget = 0, heroDirty = true, lastFrame = 0;
 let GB = []; // per price bin: typed arrays of lon, lat, intro start x/y and delay
@@ -316,7 +324,7 @@ function drawHero(){
   const paint = () => {
     if (ca > 0){
       g.strokeStyle = 'rgba(150,180,230,' + (.22 * ca) + ')'; g.fillStyle = 'rgba(40,70,120,' + (.10 * ca) + ')'; g.lineWidth = 1; g.lineJoin = 'round';
-      for (const poly of COAST){ g.beginPath(); poly.forEach(([lo, la], i) => { const x = cx + (lo - lon0) * ks, y = cy - (la - lat0) * s; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.fill(); g.stroke(); }
+      for (const poly of OUTLINE){ g.beginPath(); poly.forEach(([lo, la], i) => { const x = cx + (lo - lon0) * ks, y = cy - (la - lat0) * s; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.fill(); g.stroke(); }
     }
     g.globalCompositeOperation = 'lighter';
     for (let b = 0; b < 5; b++){
@@ -341,6 +349,17 @@ function drawHero(){
     g.globalCompositeOperation = 'destination-over'; g.imageSmoothingEnabled = true; g.globalAlpha = .8;
     g.drawImage(glow, 0, 0, W, H);
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  }
+  // Region names at country scale, biggest first, skipping any that would overlap
+  const la = clamp((v.span - 3) / 6, 0, 1) * it;
+  if (la > 0 && LABELS.length){
+    g.font = '500 12px Inter, sans-serif'; g.textBaseline = 'middle'; const boxes = [];
+    for (const [lo, lat, name] of LABELS){
+      const x = cx + (lo - lon0) * ks + 8, y = cy - (lat - lat0) * s, w = g.measureText(name).width;
+      if (x < 0 || y < 10 || x + w > W || y > H - 10 || boxes.some(b => x < b[2] && x + w > b[0] && y - 9 < b[3] && y + 9 > b[1])) continue;
+      boxes.push([x - 4, y - 9, x + w + 4, y + 9]);
+      g.globalAlpha = .75 * la; g.fillStyle = '#c3d0de'; g.fillText(name, x, y);
+    }
   }
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   // While moving, drop resolution if frames run slow; full sharpness returns when it settles
@@ -385,7 +404,7 @@ function loop(now){
   sparkle(now);
   requestAnimationFrame(loop);
 }
-addEventListener('scroll', () => { heroTarget = scrollProgress(); }, {passive: true});
+addEventListener('scroll', () => { heroTarget = scrollProgress(); $('countries').classList.toggle('away', scrollY > innerHeight * .5); }, {passive: true});
 new IntersectionObserver(es => { heroVisible = es[0].isIntersecting; if (heroVisible){ heroTarget = scrollProgress(); heroDirty = true; } }).observe(hero);
 const heroRO = new ResizeObserver(() => { heroDirty = true; }); heroRO.observe(hc);
 
@@ -395,26 +414,47 @@ function heroHud(){
 }
 
 /* ---------- Story chapters (need model.json) ---------- */
+const theName = n => /^United /.test(n) ? 'the ' + n : n;
+const poss = n => n + (/s$/.test(n) ? "'" : "'s");
+function pctDiff(a, b){ const d = Math.round((a / b - 1) * 100); return d >= 0 ? `${d}% above` : `${-d}% below`; }
 function story(){
-  const regs = [...M.regions].sort((a, b) => b.median - a.median), top = regs[0], low = regs[regs.length - 1];
-  const syd = M.regions.find(r => r.region === 'Sydney'), wav = syd && syd.hoods.find(h => h[0] === 'Waverley');
-  const big = ['Sydney', 'Melbourne', 'Brisbane'];
-  $('regions').innerHTML = barRows(regs.map(r => [r.region, r.median, money(r.median), big.includes(r.region) ? '' : 'hot']), top.median * 1.05);
-  $('regCall').innerHTML = `<b>${esc(top.region)}</b> leads at ${money(top.median)} a night, nearly double <b>${esc(low.region)}</b> at ${money(low.median)}. Glowing bars are holiday regions; the plain ones are the three big capitals.`;
+  const C = COUNTRY, F = M.focus, A = M.focus_area;
+  document.title = `Airbnb Prices in ${C.name}`;
+  $('cName').textContent = theName(C.name);
+  $('introP').textContent = `${fmtN(C.n)} Airbnb listings across ${C.n_regions > 1 ? fmtN(C.n_regions) + ' ' + C.region_word : 'the city'}, mapped and modelled. Every light is a place to stay, glowing warmer the more it charges. Prices in ${C.currency}.`;
+  $('c1h').textContent = `Every light is a listing`;
+  $('c1').textContent = `Each one is coloured by its nightly price, from indigo (cheapest fifth) to gold (priciest fifth).` + (C.map_n < C.n ? ` The map shows a random ${fmtN(C.map_n)} of the ${fmtN(C.n)} listings.` : '');
+  $('c2h').textContent = `${F.region}: ${fmtN(F.n)} listings`;
+  $('c2').textContent = `The median is ${money(F.median)} a night. Warmer, brighter lights charge more.`;
+  $('c3h').textContent = VIEWS[2].name;
+  $('c3').textContent = A.n ? `${fmtN(A.n)} listings in this view, with a median of ${money(A.median)}: ${pctDiff(A.median, F.median)} ${poss(F.region)}.` : '';
+  // Regions chapter: regions if there are several, otherwise the busiest areas of the one city
+  let rows, unit, few = '';
+  if (M.regions.length >= 3){
+    const busy = [...M.regions].sort((a, b) => b.n - a.n).slice(0, 12);
+    rows = busy.map(r => [r.region, r.median]); const w = COUNTRY.region_word; unit = M.regions.length > 12 ? `the 12 ${w} with the most listings` : `each of the ${M.regions.length} ${w}`; if (M.regions.length > 12) few = `Of the busiest ${w}, `;
+  } else {
+    const r0 = [...M.regions].sort((a, b) => b.n - a.n)[0];
+    rows = r0.hoods.slice(0, 12).map(h => [nice(h[0]), h[2]]); unit = `the 12 busiest areas of ${r0.region}`; if (r0.hoods.length > 12) few = 'Of the busiest areas, ';
+  }
+  rows.sort((a, b) => b[1] - a[1]);
+  const top = rows[0], low = rows[rows.length - 1];
+  $('regH').textContent = `${few}${top[0]} costs the most, ${low[0]} the least`;
+  $('regLede').textContent = `Median nightly price of active listings in ${unit}.`;
+  $('regions').innerHTML = barRows(rows.map(([n, v], i) => [n, v, money(v), i < 3 ? 'hot' : '']), top[1] * 1.05);
+  $('regCall').innerHTML = `<b>${esc(top[0])}</b> leads at ${money(top[1])} a night, ${Math.round((top[1] / low[1] - 1) * 100)}% more than <b>${esc(low[0])}</b> at ${money(low[1])}.`;
   const dmax = M.drivers[0][1];
   $('drivers').innerHTML = barRows(M.drivers.map(([n, v], i) => [n, v, (v / dmax * 100).toFixed(0), i < 4 ? 'hot' : '']), dmax * 1.05);
-  const B = M.full_model.baseline, G = M.full_model.lightgbm;
+  const TA = M.top_amenity;
+  $('drvCall').innerHTML = TA ? (TA[1] <= 10 ? `The most influential amenity, <b>${esc(TA[0].toLowerCase())}</b>, ranks number ${TA[1]} of 37 features.` : `No amenity makes the top ten. The most influential, <b>${esc(TA[0].toLowerCase())}</b>, ranks number ${TA[1]} of 37.`) : '';
+  const B = M.full_model.baseline, G = M.full_model.lightgbm, gain = Math.round((1 - G['MAE_$'] / B['MAE_$']) * 100);
+  $('accH').textContent = `${gain}% more accurate than a rule of thumb`;
   $('baseNum').dataset.to = B['MAE_$']; $('lgbNum').dataset.to = G['MAE_$'];
   const dl = m => `<dt>Median miss</dt><dd>${money(m['MedianAE_$'])}</dd><dt>Typical % error</dt><dd>${m['MAPE_%']}%</dd>`;
   $('baseDl').innerHTML = dl(B); $('lgbDl').innerHTML = dl(G);
-  $('gain').innerHTML = `The model cuts the average miss by <b>${Math.round((1 - G['MAE_$'] / B['MAE_$']) * 100)}%</b>, from ${money(B['MAE_$'])} to ${money(G['MAE_$'])} a night.`;
+  $('gain').innerHTML = `The model cuts the average miss by <b>${gain}%</b>, from ${money(B['MAE_$'])} to ${money(G['MAE_$'])} a night.`;
   $('appMae').textContent = money(M.cv.mae);
-  if (syd){
-    $('c2h').textContent = `Sydney: ${syd.n.toLocaleString('en-AU')} listings`;
-    $('c2').textContent = `The median is ${money(syd.median)} a night. The brightest, warmest lights gather around the harbour and along the beaches.`;
-  }
-  if (syd && wav) $('c3').textContent = `Waverley, home to Bondi, has a median of ${money(wav[2])}: ${Math.round((wav[2] / syd.median - 1) * 100)}% above Sydney's. Same city, a beach premium.`;
-  // Recheck bars that were already revealed before data arrived
+  // Re-run bars and counters that were already revealed
   document.querySelectorAll('.rv.in .t i[data-w]').forEach(i => i.style.width = i.dataset.w);
   document.querySelectorAll('.rv.in [data-to]').forEach(countUp);
 }
@@ -422,19 +462,14 @@ function story(){
 /* ---------- Estimator ---------- */
 const AM_LABEL = {pool:'Pool',hot_tub:'Hot tub',air_con:'Air con',free_parking:'Free parking',wifi:'Wi-fi',kitchen:'Kitchen',washer:'Washer',bbq:'BBQ',beach_access:'Beach access',ocean_view:'Ocean view',pets_allowed:'Pets allowed',fireplace:'Fireplace'};
 const STEPS = [['accommodates','Guests',1,16],['bedrooms','Bedrooms',0,10],['beds','Beds',1,16],['bathrooms','Bathrooms',0.5,8]];
-const PRESETS = [
-  {name:'Bondi 2-bed apartment', region:'Sydney', hood:'Waverley', room_type:'Entire home/apt', property_group:'Apartment / unit', accommodates:4, bedrooms:2, beds:2, bathrooms:1, am:['wifi','kitchen','washer']},
-  {name:'Hobart cottage', region:'Tasmania', hood:'Hobart', room_type:'Entire home/apt', property_group:'Cottage / cabin', accommodates:2, bedrooms:1, beds:1, bathrooms:1, am:['wifi','kitchen','fireplace','free_parking']},
-  {name:'Margaret River family house', region:'Western Australia', hood:'AUGUSTA-MARGARET RIVER', room_type:'Entire home/apt', property_group:'House', accommodates:8, bedrooms:4, beds:5, bathrooms:2, am:['wifi','kitchen','washer','bbq','air_con','free_parking']},
-  {name:'Noosa beach house', region:'Sunshine Coast', hood:'Noosa Heads', room_type:'Entire home/apt', property_group:'House', accommodates:6, bedrooms:3, beds:3, bathrooms:2, am:['wifi','kitchen','washer','pool','air_con','beach_access']},
-  {name:'Melbourne CBD room', region:'Melbourne', hood:'Melbourne', room_type:'Private room', property_group:'Apartment / unit', accommodates:2, bedrooms:1, beds:1, bathrooms:1, shared:1, am:['wifi','kitchen','washer']},
-];
+let PRESETS = [];
 let state, shownPrice = 0;
-function save(){ try { localStorage.setItem('aus-bnb', JSON.stringify(state)); } catch (e) {} }
-function loadSaved(){ try { return JSON.parse(localStorage.getItem('aus-bnb')); } catch (e) { return null; } }
-function fromPreset(p){ return {ri: M.regions.findIndex(r => r.region === p.region), hood: p.hood, room_type: p.room_type, property_group: p.property_group, accommodates: p.accommodates, bedrooms: p.bedrooms, beds: p.beds, bathrooms: p.bathrooms, shared_bath: p.shared || 0, am: [...p.am]}; }
+const key = () => 'bnb-' + COUNTRY.slug;
+function save(){ try { localStorage.setItem(key(), JSON.stringify(state)); } catch (e) {} }
+function loadSaved(){ try { return JSON.parse(localStorage.getItem(key())); } catch (e) { return null; } }
+function fromPreset(p){ return {ri: Math.max(0, M.regions.findIndex(r => r.region === p.region)), hood: p.hood, room_type: p.room_type, property_group: p.property_group, accommodates: p.accommodates, bedrooms: p.bedrooms, beds: p.beds, bathrooms: p.bathrooms, shared_bath: p.shared || 0, am: [...p.am]}; }
 function buildForm(){
-  $('region').innerHTML = M.regions.map((r, i) => `<option value="${i}">${esc(r.region)} (${esc(r.state)})</option>`).join('');
+  $('region').innerHTML = M.regions.map((r, i) => `<option value="${i}">${esc(r.region)}${r.state && r.state !== r.region.toUpperCase() ? ' (' + esc(r.state) + ')' : ''}</option>`).join('');
   $('room_type').innerHTML = M.room_types.map(v => `<option>${esc(v)}</option>`).join('');
   $('property_group').innerHTML = M.property_groups.map(v => `<option>${esc(v)}</option>`).join('');
   $('steps').innerHTML = STEPS.map(([k, l, mn, mx]) => `<label>${l}<div class="step"><button type="button" data-k="${k}" data-d="-1" aria-label="Fewer ${l.toLowerCase()}">−</button><input type="number" id="${k}" min="${mn}" max="${mx}" step="${k === 'bathrooms' ? 0.5 : 1}"><button type="button" data-k="${k}" data-d="1" aria-label="More ${l.toLowerCase()}">+</button></div></label>`).join('');
@@ -494,7 +529,7 @@ const cv = $('map'), tip = $('tip');
 let shown = [];
 function q(a, p){ return a[Math.min(a.length - 1, Math.floor(p * a.length))]; }
 function drawMap(){
-  if (!PTS.length || !state) return;
+  if (!PTS.length || !state || !M) return;
   const [g, W, H] = sizeCanvas(cv); g.clearRect(0, 0, W, H);
   const pts = PTS.filter(p => p.r === +state.ri);
   const lats = pts.map(p => p.lat).sort((a, b) => a - b), lons = pts.map(p => p.lon).sort((a, b) => a - b);
@@ -531,6 +566,7 @@ const mapRO = new ResizeObserver(() => drawMap()); mapRO.observe($('fig'));
 
 $('f').addEventListener('change', e => {
   const t = e.target;
+  if (t.id === 'country'){ location.hash = t.value; return; }
   if (t.id === 'region'){ state.ri = +t.value; fillHoods(); state.hood = $('hood').value; }
   else if (t.id === 'hood') state.hood = t.value;
   else if (t.id === 'room_type' || t.id === 'property_group') state[t.id] = t.value;
@@ -547,15 +583,19 @@ $('f').addEventListener('click', e => {
   state[k] = clamp(state[k] + inc * +b.dataset.d, st[2], st[3]); $(k).value = state[k]; render();
 });
 
-/* ---------- Load ---------- */
+/* ---------- Load a country ---------- */
 watch();
-async function loadCsv(){
-  const res = await fetch('listings.csv'); if (!res.ok) throw new Error(res.status);
+let loadId = 0;
+async function loadCsv(url, id){
+  const res = await fetch(url); if (!res.ok) throw new Error(res.status);
   const reader = res.body.getReader(), dec = new TextDecoder();
   let txt = '', got = 0;
-  for (;;){ const {done, value} = await reader.read(); if (done) break; got += value.length; txt += dec.decode(value, {stream: true}); $('load').textContent = `Loading listings… ${(got / 1e6).toFixed(1)} MB`; }
+  for (;;){ const {done, value} = await reader.read(); if (done) break; if (id !== loadId) return null; got += value.length; txt += dec.decode(value, {stream: true}); $('load').textContent = `Loading listings… ${(got / 1e6).toFixed(1)} MB`; }
   const lines = txt.trim().split('\n'); lines.shift();
-  PTS = lines.map(l => { const a = l.split(','); return {r: +a[0], lat: +a[1], lon: +a[2], p: +a[3], h: a.slice(4).join(',').replace(/^"|"$/g, '')}; });
+  return lines.map(l => { const a = l.split(','); return {r: +a[0], lat: +a[1], lon: +a[2], p: +a[3], h: a.slice(4).join(',').replace(/^"|"$/g, '')}; });
+}
+function usePoints(pts){
+  PTS = pts;
   const prices = PTS.map(p => p.p).sort((a, b) => a - b);
   BINS = [.2, .4, .6, .8].map(x => q(prices, x));
   for (const p of PTS){ p.b = binOf(p.p); const ang = Math.random() * 6.283, rad = .7 + Math.random() * .5; p.sx = .5 + Math.cos(ang) * rad; p.sy = .5 + Math.sin(ang) * rad; p.d = Math.random() * .45; }
@@ -567,18 +607,56 @@ async function loadCsv(){
     ps.forEach((p, i) => { o.lon[i] = p.lon; o.lat[i] = p.lat; o.sx[i] = p.sx; o.sy[i] = p.sy; o.d[i] = p.d; });
     return o;
   });
+  LABELS = M && M.regions.length > 1 && M.regions.length <= 40 ? M.regions.map((r, i) => {
+    const mine = PTS.filter(p => p.r === i); if (!mine.length) return null;
+    const lats = mine.map(p => p.lat).sort((a, b) => a - b), lons = mine.map(p => p.lon).sort((a, b) => a - b);
+    return [q(lons, .5), q(lats, .5), r.region, r.n];
+  }).filter(Boolean).sort((a, b) => b[3] - a[3]) : [];
   heroTarget = heroP = scrollProgress(); heroDirty = true;
-  $('load').textContent = `${PTS.length.toLocaleString('en-AU')} listings loaded`;
-  heroHud(); introStart = performance.now(); drawMap();
+  $('load').textContent = `${fmtN(PTS.length)} listings on the map`;
+  heroHud(); introT = RM ? 1 : 0; introStart = performance.now(); drawMap();
 }
+function switcher(){
+  $('country').innerHTML = LIST.map(c => `<option value="${esc(c.slug)}">${esc(c.name)} (${esc(c.currency)})</option>`).join('');
+  $('country').value = COUNTRY.slug;
+  $('countries').innerHTML = LIST.map(c => `<button type="button" data-c="${esc(c.slug)}" aria-pressed="${COUNTRY && c.slug === COUNTRY.slug}"><i></i>${esc(c.name)}</button>`).join('') + '<span class="soon">More coming soon</span>';
+  const on = $('countries').querySelector('[aria-pressed=true]'); if (on) $('countries').scrollLeft = on.offsetLeft - 16;
+}
+async function loadCountry(slug){
+  const C = LIST.find(c => c.slug === slug) || LIST[0], id = ++loadId;
+  COUNTRY = C; CUR = {symbol: C.symbol};
+  VIEWS = C.views.map(([lon, lat, span, name, sub]) => ({lon, lat, span, name, sub}));
+  OUTLINE = C.slug === 'australia' ? COAST : [];
+  switcher(); lastPlace = ''; sparks = [];
+  GB = []; PTS = []; shown = []; LABELS = []; heroDirty = true;
+  { const [g, W, H] = sizeCanvas(hc, 3); g.clearRect(0, 0, W, H); }
+  $('load').textContent = 'Loading listings…'; $('hud').innerHTML = ''; $('range').textContent = 'Loading model…';
+  const base = `data/${encodeURIComponent(C.slug)}/`;
+  const ptsP = loadCsv(base + 'listings.csv', id);
+  try {
+    const m = await (await fetch(base + 'model.json')).json(); if (id !== loadId) return;
+    M = m; shownPrice = 0;
+    PRESETS = M.presets.map(([name, region, hood, room_type, property_group, accommodates, bedrooms, beds, bathrooms, shared, am]) => ({name, region, hood, room_type, property_group, accommodates, bedrooms, beds, bathrooms, shared, am}));
+    buildForm(); story();
+    const saved = loadSaved();
+    state = saved && M.regions[saved.ri] && Array.isArray(saved.am) ? saved : fromPreset(PRESETS[0]);
+    toForm(); render();
+  } catch (e) { if (id === loadId) $('range').textContent = 'The model could not be loaded.'; }
+  try { const pts = await ptsP; if (pts && id === loadId) usePoints(pts); }
+  catch (e) { if (id === loadId) $('load').textContent = 'The map data could not be loaded.'; }
+}
+$('countries').addEventListener('click', e => {
+  const b = e.target.closest('button[data-c]'); if (!b || b.dataset.c === COUNTRY.slug) return;
+  location.hash = b.dataset.c;
+});
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (LIST.some(c => c.slug === h) && h !== COUNTRY.slug) loadCountry(h); });
 requestAnimationFrame(loop);
-loadCsv().catch(() => { $('load').textContent = 'The map data could not be loaded.'; });
-fetch('model.json').then(r => r.json()).then(m => {
-  M = m; buildForm(); story();
-  const saved = loadSaved();
-  state = saved && M.regions[saved.ri] && Array.isArray(saved.am) ? saved : fromPreset(PRESETS[0]);
-  toForm(); render();
-}).catch(() => { $('range').textContent = 'The model could not be loaded.'; });
+fetch('data/countries.json').then(r => r.json()).then(list => {
+  LIST = list;
+  $('ftCountries').textContent = list.map(c => c.name).join(', ');
+  const h = location.hash.slice(1);
+  loadCountry(list.some(c => c.slug === h) ? h : list[0].slug);
+}).catch(() => { $('load').textContent = 'The data could not be loaded.'; });
 }
 </script>
 </body>

@@ -1,15 +1,18 @@
-"""Combine Inside Airbnb listings for all Australian regions into one clean table.
+"""Combine one country's Inside Airbnb files into one clean table.
 
-Usage: python src/clean.py
-Reads  data/raw/<state>_<region>.csv.gz
-Writes data/processed/listings_clean.parquet
+Usage: python src/clean.py [country ...]      (default: every country in src/countries.py)
+Reads  data/raw/<country>/<state>_<region>.csv.gz
+Writes data/processed/<country>/listings_clean.parquet
+Prices stay in the country's own currency.
 """
 from pathlib import Path
 import json
-import re
+import sys
 
 import numpy as np
 import pandas as pd
+
+from countries import COUNTRIES, REGION_NAMES
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw"
@@ -39,6 +42,7 @@ KEEP = [
     "review_scores_rating", "review_scores_location", "review_scores_cleanliness",
     "host_is_superhost", "host_since", "calculated_host_listings_count",
     "instant_bookable", "last_review", "last_scraped",
+    "region_name", "region_parent_name",  # New Zealand uses these in place of neighbourhoods
 ]
 
 
@@ -53,17 +57,30 @@ def parse_baths(text: pd.Series) -> pd.Series:
     return num
 
 
-def load_region(path: Path) -> pd.DataFrame:
-    state, region = path.name.replace(".csv.gz", "").split("_", 1)
+def load_region(path: Path, cfg: dict) -> pd.DataFrame:
+    stem = path.name.replace(".csv.gz", "")
+    state, region = stem.split("_", 1) if "_" in stem else ("", stem)
     df = pd.read_csv(path, low_memory=False, usecols=lambda c: c in KEEP)
     df["state"] = state.upper()
-    df["region"] = region.replace("-", " ").title()
+    df["region"] = REGION_NAMES.get(region, region.replace("-", " ").title())
+    if cfg["region_level"] == "region_parent_name":
+        # New Zealand: district as region, ward as area
+        df["region"] = df["region_parent_name"]
+        ward = df["region_name"].fillna("Unknown ward")
+        df["neighbourhood_cleansed"] = ward.where(ward != "Area Outside Ward", df["region"] + " (outside wards)")
+    df = df.drop(columns=[c for c in ("region_name", "region_parent_name") if c in df])
+    # Some cities label neighbourhoods with ZIP codes: keep every label as text
+    df["neighbourhood_cleansed"] = df["neighbourhood_cleansed"].map(lambda v: v if pd.isna(v) else str(v).strip())
     return df
 
 
-def main() -> None:
-    files = sorted(RAW.glob("*.csv.gz"))
-    df = pd.concat([load_region(f) for f in files], ignore_index=True)
+def main(country: str) -> None:
+    cfg = COUNTRIES[country]
+    files = sorted((RAW / country).glob("*.csv.gz"))
+    if not files:
+        print(f"{country}: no raw files, run src/download.py first"); return
+    df = pd.concat([load_region(f, cfg) for f in files], ignore_index=True)
+    df = df[df["region"].notna() & df["neighbourhood_cleansed"].notna()]
     n_raw = len(df)
 
     df["price"] = parse_money(df["price"])
@@ -98,22 +115,25 @@ def main() -> None:
     df = df[df["number_of_reviews_ltm"] > 0]; steps["reviewed in last 12m"] = len(df)
     # Long-term rentals (min stay >= 30 nights) are a different market
     df = df[df["minimum_nights"] < 30]; steps["short-term (<30 night min)"] = len(df)
-    # Trim extreme prices: $30 floor, and per-region 99.5th percentile ceiling
+    # Trim extreme prices: a floor in local currency, and a per-region 99.5th percentile ceiling
     cap = df.groupby("region")["price"].transform(lambda p: p.quantile(0.995))
-    df = df[(df["price"] >= 30) & (df["price"] <= cap)]; steps["price outliers removed"] = len(df)
+    df = df[(df["price"] >= cfg["min_price"]) & (df["price"] <= cap)]; steps["price outliers removed"] = len(df)
 
     df = df.drop(columns=["amenities", "bathrooms_text", "host_since", "last_review", "last_scraped"])
     df["log_price"] = np.log(df["price"])
 
-    OUT.mkdir(parents=True, exist_ok=True)
-    df.to_parquet(OUT / "listings_clean.parquet", index=False)
+    out = OUT / country
+    out.mkdir(parents=True, exist_ok=True)
+    df.to_parquet(out / "listings_clean.parquet", index=False)
+    (out / "steps.json").write_text(json.dumps(steps))
 
-    print("Rows after each step:")
+    print(f"== {cfg['name']} ({cfg['currency']}). Rows after each step:")
     for k, v in steps.items():
         print(f"  {k:<30}{v:>8,}")
-    print("\nListings and median nightly price by region:")
-    print(df.groupby(["state", "region"])["price"].agg(["count", "median"]).round(0).to_string())
+    print("Listings and median nightly price, largest regions:")
+    print(df.groupby("region")["price"].agg(["count", "median"]).sort_values("count", ascending=False).head(12).round(0).to_string())
 
 
 if __name__ == "__main__":
-    main()
+    for c in sys.argv[1:] or list(COUNTRIES):
+        main(c)
