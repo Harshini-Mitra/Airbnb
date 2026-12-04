@@ -1,6 +1,6 @@
 # Airbnb prices, mapped and modelled
 
-**[Live demo](https://harshini-mitra.github.io/airbnb/)**: a scroll-driven map of 68,595 listings, then an in-browser price estimator.
+**[Live demo](https://harshini-mitra.github.io/Airbnb/)**: a scroll-driven map of 68,595 listings, then an in-browser price estimator.
 
 **Australia is live. More countries are coming soon.** Inside Airbnb publishes the same data for over 100 cities worldwide, so the pipeline can be extended to them.
 
