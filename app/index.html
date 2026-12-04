@@ -16,7 +16,7 @@
 :root{color-scheme:dark;--bg:#060d18;--bg2:#0a1524;--panel:#0f1d30;--line:#1d2e45;--ink:#eaf0f7;--muted:#8fa3ba;
  --coral:#ff6b4a;--gold:#ffd27a;--r1:#34508f;--r2:#6a5fd0;--r3:#c45ca6;--r4:#ff7a5a;--r5:#ffd27a;--good:#5fe08a}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth}
+
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,.big,.num{font-family:Archivo,Inter,sans-serif;font-stretch:118%}
 .wrap{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px)}
@@ -32,14 +32,14 @@ a{color:var(--gold)}
 .place{position:absolute;top:24px;right:max(5vw,16px);font:600 13px Inter,sans-serif;color:var(--muted);text-align:right;transition:opacity .4s}
 .place b{display:block;font:800 22px Archivo,sans-serif;font-stretch:118%;color:var(--ink)}
 .badge{position:absolute;top:24px;left:max(5vw,16px);z-index:2;display:flex;flex-wrap:wrap;gap:8px;font-size:13px;font-weight:500}
-.badge span{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:rgba(10,21,36,.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.badge span{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:rgba(10,21,36,.88)}
 .badge .live i{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 0 rgba(95,224,138,.6);animation:pulse 2s infinite}
 .badge .soon{color:var(--muted);border-style:dashed}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(95,224,138,.55)}70%{box-shadow:0 0 0 9px rgba(95,224,138,0)}100%{box-shadow:0 0 0 0 rgba(95,224,138,0)}}
 .steps{position:relative;margin-top:-100vh;margin-top:-100svh;z-index:1}
 .st{min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:0 max(5vw,16px)}
 .st:first-child{min-height:120vh}
-.cap{max-width:420px;background:rgba(10,21,36,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;padding:22px 24px}
+.cap{max-width:420px;background:rgba(10,21,36,.88);box-shadow:0 20px 60px -20px rgba(0,0,0,.7);border:1px solid var(--line);border-radius:16px;padding:22px 24px}
 .cap h2{font-size:clamp(24px,3vw,32px);line-height:1.08;margin:0 0 8px}
 .cap p{margin:0;color:#c3d0de}
 .intro{max-width:640px}
@@ -271,10 +271,14 @@ const VIEWS = [
   {lon: 151.13, lat: -33.84, span: .42, name: 'Sydney', sub: 'New South Wales'},
   {lon: 151.255, lat: -33.895, span: .07, name: 'Bondi', sub: 'Eastern beaches, Sydney'},
 ];
-let introT = RM ? 1 : 0, introStart = 0, heroVisible = true, heroW = 0, heroH = 0, starts = null;
-function heroView(){
+let introT = RM ? 1 : 0, introStart = 0, heroVisible = true;
+let heroP = 0, heroTarget = 0, heroDirty = true, lastFrame = 0;
+let GB = []; // per price bin: typed arrays of lon, lat, intro start x/y and delay
+function scrollProgress(){
   const r = hero.getBoundingClientRect();
-  const p = clamp(-r.top / Math.max(1, r.height - innerHeight), 0, 1);
+  return clamp(-r.top / Math.max(1, r.height - innerHeight), 0, 1);
+}
+function heroView(p){
   // 0-.22 Australia; .22-.55 zoom to Sydney; .55-.68 hold; .68-.88 zoom to Bondi; then hold
   const seg = (a, b) => { const t = clamp((p - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   let A = VIEWS[0], B = VIEWS[1], t = seg(.22, .55);
@@ -287,76 +291,89 @@ function heroView(){
 function projector(v, W, H){
   const k = Math.cos(v.lat * Math.PI / 180);
   const s = Math.min(H / v.span * (v.vy < .5 ? .62 : 1), W * (v.shift ? .62 : 1) / (v.span * 1.25 / k)) * .95;
-  const cx = W * (.5 + v.shift), cy = H * v.vy;
-  return [p => cx + (p.lon - v.lon) * k * s, p => cy - (p.lat - v.lat) * s, s];
+  return {k, s, cx: W * (.5 + v.shift), cy: H * v.vy, lon: v.lon, lat: v.lat};
 }
-function sizeCanvas(c){
-  const dpr = Math.min(devicePixelRatio || 1, 2), W = c.clientWidth, H = c.clientHeight;
-  if (c.width !== Math.round(W * dpr)){ c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+function sizeCanvas(c, maxDpr){
+  const dpr = Math.min(devicePixelRatio || 1, maxDpr || 2), W = c.clientWidth, H = c.clientHeight;
+  if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)){ c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
   const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return [g, W, H];
 }
+// Glow: downsample the finished frame to a tiny canvas, then stretch it back over itself (a cheap blur)
+const glow = document.createElement('canvas'), gg = glow.getContext('2d');
 let lastPlace = '';
 function drawHero(){
-  if (!PTS.length) return;
-  const [g, W, H] = sizeCanvas(hc); heroW = W; heroH = H;
+  if (!GB.length) return;
+  const [g, W, H] = sizeCanvas(hc, 1.5);
   g.clearRect(0, 0, W, H);
-  const v = heroView(), [px, py, s] = projector(v, W, H);
-  const r = clamp(1.3 + Math.log10(s / 25) * .55, 1.3, 2.8);
-  const it = ease(clamp(introT, 0, 1));
+  const v = heroView(heroP), P = projector(v, W, H);
+  const ks = P.k * P.s, s = P.s, cx = P.cx, cy = P.cy, lon0 = P.lon, lat0 = P.lat;
+  const r = clamp(1.3 + Math.log10(s / 25) * .55, 1.3, 2.8), h = r / 2;
+  const it = ease(clamp(introT, 0, 1)), intro = it < 1;
   const ca = clamp((v.span - 4) / 20, 0, 1) * it;
   if (ca > 0){
     g.strokeStyle = 'rgba(150,180,230,' + (.22 * ca) + ')'; g.fillStyle = 'rgba(40,70,120,' + (.10 * ca) + ')'; g.lineWidth = 1; g.lineJoin = 'round';
-    for (const poly of COAST){ g.beginPath(); poly.forEach(([lo, la], i) => { const q = {lon: lo, lat: la}; i ? g.lineTo(px(q), py(q)) : g.moveTo(px(q), py(q)); }); g.fill(); g.stroke(); }
+    for (const poly of COAST){ g.beginPath(); poly.forEach(([lo, la], i) => { const x = cx + (lo - lon0) * ks, y = cy - (la - lat0) * s; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.fill(); g.stroke(); }
   }
   g.globalCompositeOperation = 'lighter';
-  for (let pass = 0; pass < 2; pass++)
   for (let b = 0; b < 5; b++){
-    if (pass === 0){ if (RM || !('filter' in g)) continue; g.filter = 'blur(' + (r * 2.5).toFixed(1) + 'px)'; g.globalAlpha = .5; } else { g.filter = 'none'; g.globalAlpha = .4 + b * .1; }
-    g.fillStyle = RAMP[b]; g.beginPath();
-    for (const p of PTS){
-      if (p.b !== b) continue;
-      let x = px(p), y = py(p);
-      if (it < 1){ const d = clamp((introT - p.d) / (1 - .45), 0, 1), e = ease(d); x = p.sx * W + (x - p.sx * W) * e; y = p.sy * H + (y - p.sy * H) * e; }
+    const B = GB[b], n = B.lon.length;
+    g.fillStyle = RAMP[b]; g.globalAlpha = .4 + b * .1; g.beginPath();
+    for (let i = 0; i < n; i++){
+      let x = cx + (B.lon[i] - lon0) * ks, y = cy - (B.lat[i] - lat0) * s;
+      if (intro){ const e = ease(clamp((introT - B.d[i]) / .55, 0, 1)), sx = B.sx[i] * W, sy = B.sy[i] * H; x = sx + (x - sx) * e; y = sy + (y - sy) * e; }
       if (x < -4 || y < -4 || x > W + 4 || y > H + 4) continue;
-      g.rect(x - r / 2, y - r / 2, r, r);
+      g.rect(x - h, y - h, r, r);
     }
     g.fill();
   }
-  g.filter = 'none'; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-  const L = v.label, key = L.name;
-  if (key !== lastPlace){ lastPlace = key; $('place').innerHTML = `${esc(L.sub)}<b>${esc(L.name)}</b>`; }
+  if (!RM){
+    const gw = Math.max(1, hc.width >> 3), gh = Math.max(1, hc.height >> 3);
+    if (glow.width !== gw || glow.height !== gh){ glow.width = gw; glow.height = gh; }
+    gg.clearRect(0, 0, gw, gh); gg.imageSmoothingEnabled = true; gg.drawImage(hc, 0, 0, gw, gh);
+    g.imageSmoothingEnabled = true; g.globalAlpha = .9; g.drawImage(glow, 0, 0, W, H);
+  }
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  const L = v.label;
+  if (L.name !== lastPlace){ lastPlace = L.name; $('place').innerHTML = `${esc(L.sub)}<b>${esc(L.name)}</b>`; }
 }
 // Twinkling: a few hundred lights pulse on a separate layer
 let sparks = [], lastSpark = 0;
 function sparkle(now){
-  if (!heroVisible || RM || !PTS.length || introT < 1){ return; }
-  const [g, W, H] = sizeCanvas(sc);
+  if (!heroVisible || RM || !GB.length || introT < 1) return;
+  const [g, W, H] = sizeCanvas(sc, 1.5);
   g.clearRect(0, 0, W, H);
   if (now - lastSpark > 120){
     lastSpark = now;
-    for (let i = 0; i < 14; i++){ const p = PTS[(Math.random() * PTS.length) | 0]; sparks.push({p, t0: now, life: 1600 + Math.random() * 1600}); }
-    sparks = sparks.filter(s => now - s.t0 < s.life);
+    for (let i = 0; i < 14; i++){ const b = (Math.random() * 5) | 0, B = GB[b], j = (Math.random() * B.lon.length) | 0; sparks.push({b, lon: B.lon[j], lat: B.lat[j], t0: now, life: 1600 + Math.random() * 1600}); }
+    sparks = sparks.filter(k => now - k.t0 < k.life);
   }
-  const v = heroView(), [px, py] = projector(v, W, H);
+  const P = projector(heroView(heroP), W, H);
   g.globalCompositeOperation = 'lighter';
-  for (const s of sparks){
-    const x = px(s.p), y = py(s.p); if (x < 0 || y < 0 || x > W || y > H) continue;
-    const a = Math.sin(Math.PI * (now - s.t0) / s.life), rad = 3 + 5 * a;
+  for (const k of sparks){
+    const x = P.cx + (k.lon - P.lon) * P.k * P.s, y = P.cy - (k.lat - P.lat) * P.s; if (x < 0 || y < 0 || x > W || y > H) continue;
+    const a = Math.sin(Math.PI * (now - k.t0) / k.life), rad = 3 + 5 * a;
     const gr = g.createRadialGradient(x, y, 0, x, y, rad);
-    gr.addColorStop(0, RAMP[s.p.b] + 'ff'); gr.addColorStop(1, RAMP[s.p.b] + '00');
+    gr.addColorStop(0, RAMP[k.b] + 'ff'); gr.addColorStop(1, RAMP[k.b] + '00');
     g.globalAlpha = a * .9; g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill();
   }
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
 }
 function loop(now){
-  if (introT < 1 && introStart){ introT = (now - introStart) / 2600; drawHero(); }
+  const dt = Math.min(64, now - (lastFrame || now)); lastFrame = now;
+  if (introT < 1 && introStart){ introT = (now - introStart) / 2600; heroDirty = true; }
+  if (heroVisible){
+    // Ease the zoom toward the scroll position, so wheel steps glide instead of jumping
+    const d = heroTarget - heroP;
+    if (Math.abs(d) > .00005){ heroP = RM ? heroTarget : heroP + d * (1 - Math.exp(-dt / 110)); heroDirty = true; }
+    else if (heroP !== heroTarget){ heroP = heroTarget; heroDirty = true; }
+    if (heroDirty){ heroDirty = false; drawHero(); }
+  }
   sparkle(now);
   requestAnimationFrame(loop);
 }
-let ticking = false;
-addEventListener('scroll', () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { ticking = false; if (heroVisible) drawHero(); }); }, {passive: true});
-new IntersectionObserver(es => { heroVisible = es[0].isIntersecting; }).observe(hero);
-const heroRO = new ResizeObserver(() => drawHero()); heroRO.observe(hc);
+addEventListener('scroll', () => { heroTarget = scrollProgress(); }, {passive: true});
+new IntersectionObserver(es => { heroVisible = es[0].isIntersecting; if (heroVisible){ heroTarget = scrollProgress(); heroDirty = true; } }).observe(hero);
+const heroRO = new ResizeObserver(() => { heroDirty = true; }); heroRO.observe(hc);
 
 function heroHud(){
   const lab = [`Under ${money(BINS[0])}`, `${money(BINS[0])}–${money(BINS[1])}`, `${money(BINS[1])}–${money(BINS[2])}`, `${money(BINS[2])}–${money(BINS[3])}`, `Over ${money(BINS[3])}`];
@@ -530,8 +547,15 @@ async function loadCsv(){
   for (const p of PTS){ p.b = binOf(p.p); const ang = Math.random() * 6.283, rad = .7 + Math.random() * .5; p.sx = .5 + Math.cos(ang) * rad; p.sy = .5 + Math.sin(ang) * rad; p.d = Math.random() * .45; }
   // Shuffle so overlapping bins blend evenly
   for (let i = PTS.length - 1; i > 0; i--){ const j = (Math.random() * (i + 1)) | 0; [PTS[i], PTS[j]] = [PTS[j], PTS[i]]; }
+  GB = [0, 1, 2, 3, 4].map(b => {
+    const ps = PTS.filter(p => p.b === b), n = ps.length, f = () => new Float32Array(n);
+    const o = {lon: f(), lat: f(), sx: f(), sy: f(), d: f()};
+    ps.forEach((p, i) => { o.lon[i] = p.lon; o.lat[i] = p.lat; o.sx[i] = p.sx; o.sy[i] = p.sy; o.d[i] = p.d; });
+    return o;
+  });
+  heroTarget = heroP = scrollProgress(); heroDirty = true;
   $('load').textContent = `${PTS.length.toLocaleString('en-AU')} listings loaded`;
-  heroHud(); introStart = performance.now(); drawHero(); drawMap();
+  heroHud(); introStart = performance.now(); drawMap();
 }
 requestAnimationFrame(loop);
 loadCsv().catch(() => { $('load').textContent = 'The map data could not be loaded.'; });
