@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Australia's Airbnb Prices</title>
+<title>Airbnb Prices, Mapped</title>
 <meta name="description" content="68,595 Australian Airbnb listings, mapped and modelled. Scroll to explore, then price your own place.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -31,6 +31,11 @@ a{color:var(--gold)}
 .hud i,.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0;box-shadow:0 0 8px currentColor}
 .place{position:absolute;top:24px;right:max(5vw,16px);font:600 13px Inter,sans-serif;color:var(--muted);text-align:right;transition:opacity .4s}
 .place b{display:block;font:800 22px Archivo,sans-serif;font-stretch:118%;color:var(--ink)}
+.badge{position:absolute;top:24px;left:max(5vw,16px);z-index:2;display:flex;flex-wrap:wrap;gap:8px;font-size:13px;font-weight:500}
+.badge span{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:rgba(10,21,36,.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.badge .live i{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 0 rgba(95,224,138,.6);animation:pulse 2s infinite}
+.badge .soon{color:var(--muted);border-style:dashed}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(95,224,138,.55)}70%{box-shadow:0 0 0 9px rgba(95,224,138,0)}100%{box-shadow:0 0 0 0 rgba(95,224,138,0)}}
 .steps{position:relative;margin-top:-100vh;margin-top:-100svh;z-index:1}
 .st{min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:0 max(5vw,16px)}
 .st:first-child{min-height:120vh}
@@ -120,9 +125,9 @@ footer h3{color:var(--ink)}
 .rv.in{opacity:1;transform:none}
 .rv.d1{transition-delay:.12s}.rv.d2{transition-delay:.24s}
 .t i{transition:width 1.3s cubic-bezier(.2,.7,.2,1)}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rv{opacity:1;transform:none;transition:none}.t i{transition:none}.cue i::after{animation:none}}
-@media(max-width:860px){.two,.grid,footer .cols{grid-template-columns:minmax(0,1fr)}.tag{position:static;order:-1}.vign{background:linear-gradient(0deg,rgba(6,13,24,.9) 0%,rgba(6,13,24,.2) 55%,rgba(6,13,24,.5) 100%)}.st{align-items:flex-end;padding-bottom:10vh}.intro h1{font-size:clamp(36px,10vw,52px)}.hud{top:84px;bottom:auto;right:16px;flex-direction:column;align-items:flex-end;gap:2px;font-size:12px}.cue{margin-top:16px}}
-@media(max-width:520px){.duel,.row{grid-template-columns:minmax(0,1fr)}.bar,.cmp .bar{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 4.2em;gap:10px;font-size:14px}.place{top:16px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rv{opacity:1;transform:none;transition:none}.t i{transition:none}.cue i::after,.badge .live i{animation:none}}
+@media(max-width:860px){.two,.grid,footer .cols{grid-template-columns:minmax(0,1fr)}.tag{position:static;order:-1}.vign{background:linear-gradient(0deg,rgba(6,13,24,.9) 0%,rgba(6,13,24,.2) 55%,rgba(6,13,24,.5) 100%)}.st{align-items:flex-end;padding-bottom:10vh}.intro h1{font-size:clamp(36px,10vw,52px)}.place{top:68px}.badge{top:18px;left:16px;right:16px}.hud{top:128px;bottom:auto;right:16px;flex-direction:column;align-items:flex-end;gap:2px;font-size:12px}.cue{margin-top:16px}}
+@media(max-width:520px){.duel,.row{grid-template-columns:minmax(0,1fr)}.bar,.cmp .bar{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 4.2em;gap:10px;font-size:14px}}
 </style>
 </head>
 <body>
@@ -132,6 +137,7 @@ footer h3{color:var(--ink)}
     <canvas id="hc"></canvas><canvas id="sc"></canvas>
     <div class="vign"></div>
     <div class="place" id="place"></div>
+    <div class="badge"><span class="live"><i></i>Australia: live</span><span class="soon">More countries coming soon</span></div>
     <div class="hud" id="hud"></div>
   </div>
   <div class="steps">
@@ -217,7 +223,7 @@ footer h3{color:var(--ink)}
 </div></section>
 
 <footer><div class="wrap cols">
-  <div><h3>About this project</h3><p>A data science project predicting Australian Airbnb prices: data cleaning in pandas, a LightGBM model explained with SHAP, and this page, which runs the model in the browser.</p><a class="gh" id="ghLink" href="https://github.com/Harshini-Mitra/aus-airbnb">View the code on GitHub</a></div>
+  <div><h3>About this project</h3><p>A data science project predicting Airbnb prices, starting with Australia; more countries are coming soon. It covers data cleaning in pandas, a LightGBM model explained with SHAP, and this page, which runs the model in the browser.</p><a class="gh" id="ghLink" href="https://github.com/Harshini-Mitra/airbnb">View the code on GitHub</a></div>
   <div><h3>Data</h3><p><a href="https://insideairbnb.com/get-the-data/">Inside Airbnb</a>, listings scraped September 2026, covering every state except the NT and ACT. Removed: listings without a price, with no reviews in the past year, with a minimum stay of 30+ nights, or with extreme prices.</p></div>
   <div><h3>Limits</h3><p>These are advertised prices on one date, not what guests paid, and prices move with the season. The SHAP chart shows association, not cause: reviews per month partly reflects demand, which price itself affects.</p></div>
 </div></footer>
