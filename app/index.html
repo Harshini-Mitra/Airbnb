@@ -301,38 +301,50 @@ function sizeCanvas(c, maxDpr){
 // Glow: downsample the finished frame to a tiny canvas, then stretch it back over itself (a cheap blur)
 const glow = document.createElement('canvas'), gg = glow.getContext('2d');
 let lastPlace = '';
+let moveDpr = 2, heroMoving = false;
 function drawHero(){
   if (!GB.length) return;
-  const [g, W, H] = sizeCanvas(hc, 1.5);
+  const t0 = performance.now();
+  const [g, W, H] = sizeCanvas(hc, heroMoving ? moveDpr : 3);
   g.clearRect(0, 0, W, H);
   const v = heroView(heroP), P = projector(v, W, H);
   const ks = P.k * P.s, s = P.s, cx = P.cx, cy = P.cy, lon0 = P.lon, lat0 = P.lat;
   const r = clamp(1.3 + Math.log10(s / 25) * .55, 1.3, 2.8), h = r / 2;
   const it = ease(clamp(introT, 0, 1)), intro = it < 1;
   const ca = clamp((v.span - 4) / 20, 0, 1) * it;
-  if (ca > 0){
-    g.strokeStyle = 'rgba(150,180,230,' + (.22 * ca) + ')'; g.fillStyle = 'rgba(40,70,120,' + (.10 * ca) + ')'; g.lineWidth = 1; g.lineJoin = 'round';
-    for (const poly of COAST){ g.beginPath(); poly.forEach(([lo, la], i) => { const x = cx + (lo - lon0) * ks, y = cy - (la - lat0) * s; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.fill(); g.stroke(); }
-  }
-  g.globalCompositeOperation = 'lighter';
-  for (let b = 0; b < 5; b++){
-    const B = GB[b], n = B.lon.length;
-    g.fillStyle = RAMP[b]; g.globalAlpha = .4 + b * .1; g.beginPath();
-    for (let i = 0; i < n; i++){
-      let x = cx + (B.lon[i] - lon0) * ks, y = cy - (B.lat[i] - lat0) * s;
-      if (intro){ const e = ease(clamp((introT - B.d[i]) / .55, 0, 1)), sx = B.sx[i] * W, sy = B.sy[i] * H; x = sx + (x - sx) * e; y = sy + (y - sy) * e; }
-      if (x < -4 || y < -4 || x > W + 4 || y > H + 4) continue;
-      g.rect(x - h, y - h, r, r);
+  const dens = clamp(.45 + Math.log10(s / 25) * .32, .45, 1); // thinner when zoomed out, so dense cities keep their colour
+  const paint = () => {
+    if (ca > 0){
+      g.strokeStyle = 'rgba(150,180,230,' + (.22 * ca) + ')'; g.fillStyle = 'rgba(40,70,120,' + (.10 * ca) + ')'; g.lineWidth = 1; g.lineJoin = 'round';
+      for (const poly of COAST){ g.beginPath(); poly.forEach(([lo, la], i) => { const x = cx + (lo - lon0) * ks, y = cy - (la - lat0) * s; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.fill(); g.stroke(); }
     }
-    g.fill();
-  }
+    g.globalCompositeOperation = 'lighter';
+    for (let b = 0; b < 5; b++){
+      const B = GB[b], n = B.lon.length;
+      g.fillStyle = RAMP[b]; g.globalAlpha = (.45 + b * .11) * dens; g.beginPath();
+      for (let i = 0; i < n; i++){
+        let x = cx + (B.lon[i] - lon0) * ks, y = cy - (B.lat[i] - lat0) * s;
+        if (intro){ const e = ease(clamp((introT - B.d[i]) / .55, 0, 1)), sx = B.sx[i] * W, sy = B.sy[i] * H; x = sx + (x - sx) * e; y = sy + (y - sy) * e; }
+        if (x < -4 || y < -4 || x > W + 4 || y > H + 4) continue;
+        g.rect(x - h, y - h, r, r);
+      }
+      g.fill();
+    }
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  };
+  paint();
   if (!RM){
-    const gw = Math.max(1, hc.width >> 3), gh = Math.max(1, hc.height >> 3);
+    // Glow: shrink this frame to a tiny canvas (a cheap blur) and slide it in behind the sharp dots
+    const gw = Math.max(1, Math.round(W / 5)), gh = Math.max(1, Math.round(H / 5));
     if (glow.width !== gw || glow.height !== gh){ glow.width = gw; glow.height = gh; }
     gg.clearRect(0, 0, gw, gh); gg.imageSmoothingEnabled = true; gg.drawImage(hc, 0, 0, gw, gh);
-    g.imageSmoothingEnabled = true; g.globalAlpha = .9; g.drawImage(glow, 0, 0, W, H);
+    g.globalCompositeOperation = 'destination-over'; g.imageSmoothingEnabled = true; g.globalAlpha = .8;
+    g.drawImage(glow, 0, 0, W, H);
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   }
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  // While moving, drop resolution if frames run slow; full sharpness returns when it settles
+  if (heroMoving){ const dt = performance.now() - t0; if (dt > 14 && moveDpr > 1) moveDpr = Math.max(1, moveDpr - .25); else if (dt < 6 && moveDpr < 2) moveDpr += .25; }
   const L = v.label;
   if (L.name !== lastPlace){ lastPlace = L.name; $('place').innerHTML = `${esc(L.sub)}<b>${esc(L.name)}</b>`; }
 }
@@ -340,7 +352,7 @@ function drawHero(){
 let sparks = [], lastSpark = 0;
 function sparkle(now){
   if (!heroVisible || RM || !GB.length || introT < 1) return;
-  const [g, W, H] = sizeCanvas(sc, 1.5);
+  const [g, W, H] = sizeCanvas(sc, 3);
   g.clearRect(0, 0, W, H);
   if (now - lastSpark > 120){
     lastSpark = now;
@@ -351,9 +363,9 @@ function sparkle(now){
   g.globalCompositeOperation = 'lighter';
   for (const k of sparks){
     const x = P.cx + (k.lon - P.lon) * P.k * P.s, y = P.cy - (k.lat - P.lat) * P.s; if (x < 0 || y < 0 || x > W || y > H) continue;
-    const a = Math.sin(Math.PI * (now - k.t0) / k.life), rad = 3 + 5 * a;
+    const a = Math.sin(Math.PI * (now - k.t0) / k.life), rad = 1.5 + 2.5 * a;
     const gr = g.createRadialGradient(x, y, 0, x, y, rad);
-    gr.addColorStop(0, RAMP[k.b] + 'ff'); gr.addColorStop(1, RAMP[k.b] + '00');
+    gr.addColorStop(0, '#ffffff'); gr.addColorStop(.35, RAMP[k.b] + 'ff'); gr.addColorStop(1, RAMP[k.b] + '00');
     g.globalAlpha = a * .9; g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill();
   }
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
@@ -363,9 +375,11 @@ function loop(now){
   if (introT < 1 && introStart){ introT = (now - introStart) / 2600; heroDirty = true; }
   if (heroVisible){
     // Ease the zoom toward the scroll position, so wheel steps glide instead of jumping
-    const d = heroTarget - heroP;
+    const d = heroTarget - heroP, wasMoving = heroMoving;
+    heroMoving = Math.abs(d) > .00005 || introT < 1;
     if (Math.abs(d) > .00005){ heroP = RM ? heroTarget : heroP + d * (1 - Math.exp(-dt / 110)); heroDirty = true; }
     else if (heroP !== heroTarget){ heroP = heroTarget; heroDirty = true; }
+    if (wasMoving && !heroMoving) heroDirty = true; // settle: redraw at full resolution
     if (heroDirty){ heroDirty = false; drawHero(); }
   }
   sparkle(now);
