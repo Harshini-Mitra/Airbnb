@@ -24,6 +24,16 @@ AMENITIES = ["pool", "hot_tub", "air_con", "free_parking", "wifi", "kitchen",
 CATEGORICAL = ["region", "neighbourhood_cleansed", "room_type", "property_group"]
 NUMERIC = ["accommodates", "bedrooms", "beds", "bathrooms", "shared_bath"] + [f"has_{a}" for a in AMENITIES]
 FEATURES = CATEGORICAL + NUMERIC
+FRIENDLY = {
+    "bedrooms": "Bedrooms", "neighbourhood_cleansed": "Neighbourhood", "property_type": "Property type",
+    "accommodates": "Guests it sleeps", "bathrooms": "Bathrooms", "reviews_per_month": "Reviews per month",
+    "minimum_nights": "Minimum stay", "calculated_host_listings_count": "Host's number of listings",
+    "review_scores_location": "Location rating", "n_amenities": "Number of amenities",
+    "review_scores_rating": "Overall rating", "review_scores_cleanliness": "Cleanliness rating",
+    "has_pool": "Pool", "availability_365": "Days available per year", "region": "Region",
+    "room_type": "Entire place vs room", "latitude": "Latitude", "longitude": "Longitude",
+    "km_to_centre": "Distance to centre", "beds": "Beds", "host_years": "Host experience",
+}
 PARAMS = dict(objective="regression", learning_rate=0.06, num_leaves=31, min_child_samples=40,
               feature_fraction=0.8, bagging_fraction=0.8, bagging_freq=1, lambda_l2=1.0,
               max_cat_to_onehot=8, cat_smooth=20, verbose=-1)
@@ -110,6 +120,12 @@ def main() -> None:
         "property_groups": cats["property_group"],
         "room_types": cats["room_type"],
     }
+    # Story data from the full model (src/train.py): accuracy and top price drivers
+    full = json.loads((ROOT / "reports" / "metrics.json").read_text())
+    model["full_model"] = {k: {m: round(v, 2) for m, v in full[k].items()} for k in ("baseline", "lightgbm")}
+    shap_imp = pd.read_csv(ROOT / "reports" / "shap_importance.csv", index_col=0).iloc[:, 0]
+    model["drivers"] = [[FRIENDLY.get(f, f), round(float(v), 4)] for f, v in shap_imp.head(10).items()]
+
     APP.mkdir(exist_ok=True)
     (APP / "model.json").write_text(json.dumps(model, separators=(",", ":")))
 

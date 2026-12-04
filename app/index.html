@@ -3,138 +3,224 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Airbnb Price Estimator</title>
+<title>Australia's Airbnb Prices</title>
+<meta name="description" content="68,595 Australian Airbnb listings, mapped and modelled. Scroll to explore, then price your own place.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: friendly, plain-spoken tool; answers one question fast, then shows its working.
-   IDEA: a holiday listing's price tag, estimated live from 68,595 real Australian listings.
-   PICTURE: the form plus a large live price, then a dot map of the chosen region coloured by price.
-   COLOUR and TYPE: deep ocean band, white ground, coral accent for the estimate; Archivo headings, Inter text.
-   LAYOUT: ocean header, form | result side by side, map, region comparison, method notes. Stacks under 820px. */
-:root{color-scheme:light dark;
- --bg:light-dark(#ffffff,#0e1a22);--ink:light-dark(#14212b,#e8eef2);--muted:light-dark(#5b6b77,#9db0bd);
- --line:light-dark(#dde4ea,#24343f);--panel:light-dark(#f2f6f9,#13232e);--ocean:light-dark(#0b3d5c,#0a2c42);
- --coral:light-dark(#e2532d,#ff7a52);--on:light-dark(#0b3d5c,#2370cd);--field:light-dark(#ffffff,#0e1a22);
- --s1:light-dark(#cce3fd,#0f4a96);--s2:light-dark(#84b9f3,#1b64be);--s3:light-dark(#338ced,#338ced);
- --s4:light-dark(#1b64be,#6aabf1);--s5:light-dark(#0e3d7e,#b6d5f8);--dim:light-dark(#d4dbe1,#2a3a45)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* VOICE: cinematic data story, then a calm, exact tool.
+   IDEA: Australia at night from orbit: every listing is a light, warmer and brighter where it costs more.
+   PICTURE: a full-screen glowing dot map that assembles itself, then zooms Australia > Sydney > Bondi as you scroll.
+   COLOUR and TYPE: night navy ground; a sunset price ramp from indigo to gold; coral accent. Archivo expanded for display, Inter for text.
+   LAYOUT: sticky map with captions that scroll over it, then revealing chapters (regions, drivers, accuracy), then the estimator. */
+:root{color-scheme:dark;--bg:#060d18;--bg2:#0a1524;--panel:#0f1d30;--line:#1d2e45;--ink:#eaf0f7;--muted:#8fa3ba;
+ --coral:#ff6b4a;--gold:#ffd27a;--r1:#34508f;--r2:#6a5fd0;--r3:#c45ca6;--r4:#ff7a5a;--r5:#ffd27a;--good:#5fe08a}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,.big{font-family:Archivo,Inter,sans-serif}
-.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
-.wrap{max-width:1240px;margin:0 auto}
-header{background:var(--ocean);color:#fff}
-header h1{font-size:clamp(30px,4.4vw,48px);line-height:1.05;margin:0 0 10px;font-weight:800;text-wrap:balance}
-header p{margin:0;color:#c6d9e6;max-width:62ch}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,3vw,40px);align-items:start}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big,.num{font-family:Archivo,Inter,sans-serif;font-stretch:118%}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px)}
+a{color:var(--gold)}
+
+/* Hero: sticky night map with captions scrolling over it */
+.hero{position:relative}
+.stick{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:radial-gradient(120% 90% at 70% 40%,#0d1d36 0%,var(--bg) 70%)}
+.stick canvas{position:absolute;inset:0;width:100%;height:100%}
+.vign{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(6,13,24,.85) 0%,rgba(6,13,24,.35) 38%,rgba(6,13,24,0) 60%),linear-gradient(0deg,var(--bg) 0%,rgba(6,13,24,0) 18%)}
+.hud{position:absolute;right:max(5vw,16px);bottom:28px;display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:flex-end;font-size:13px;color:var(--muted);max-width:min(560px,90vw)}
+.hud i,.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0;box-shadow:0 0 8px currentColor}
+.place{position:absolute;top:24px;right:max(5vw,16px);font:600 13px Inter,sans-serif;color:var(--muted);text-align:right;transition:opacity .4s}
+.place b{display:block;font:800 22px Archivo,sans-serif;font-stretch:118%;color:var(--ink)}
+.steps{position:relative;margin-top:-100vh;margin-top:-100svh;z-index:1}
+.st{min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:0 max(5vw,16px)}
+.st:first-child{min-height:120vh}
+.cap{max-width:420px;background:rgba(10,21,36,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;padding:22px 24px}
+.cap h2{font-size:clamp(24px,3vw,32px);line-height:1.08;margin:0 0 8px}
+.cap p{margin:0;color:#c3d0de}
+.intro{max-width:640px}
+.intro h1{font-size:clamp(40px,7vw,84px);line-height:.98;margin:0 0 18px;font-weight:900;letter-spacing:-.01em;text-wrap:balance}
+.intro h1 span{background:linear-gradient(90deg,var(--r3),var(--r4),var(--r5));-webkit-background-clip:text;background-clip:text;color:transparent}
+.intro p{font-size:clamp(17px,1.6vw,20px);color:#c3d0de;max-width:46ch;margin:0}
+.cue{display:inline-flex;align-items:center;gap:10px;margin-top:28px;color:var(--muted);font-size:14px}
+.cue i{width:22px;height:34px;border:2px solid var(--muted);border-radius:12px;position:relative}
+.cue i::after{content:"";position:absolute;left:50%;top:6px;width:4px;height:7px;margin-left:-2px;border-radius:2px;background:var(--gold);animation:cue 1.8s infinite}
+@keyframes cue{0%{transform:translateY(0);opacity:1}70%{transform:translateY(12px);opacity:0}100%{opacity:0}}
+.load{color:var(--muted);font-size:14px;margin-top:14px;min-height:1.6em}
+
+/* Chapters */
+.ch{padding:clamp(72px,11vw,150px) 0}
+.ch h2{font-size:clamp(30px,4.4vw,54px);line-height:1.04;margin:0 0 14px;font-weight:800;text-wrap:balance;max-width:20ch}
+.lede{color:var(--muted);font-size:clamp(17px,1.5vw,19px);max-width:60ch;margin:0 0 40px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(28px,5vw,80px);align-items:start}
+.bars{display:grid;gap:12px}
+.bar{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) 4.6em;gap:14px;align-items:center;font-size:15px}
+.bar>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar>span:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.t{height:14px;background:var(--line);border-radius:0 5px 5px 0;position:relative;overflow:hidden}
+.t i{position:absolute;inset:0 auto 0 0;width:0;border-radius:0 5px 5px 0;background:linear-gradient(90deg,var(--r2),var(--r3))}
+.bar.hot .t i{background:linear-gradient(90deg,var(--r4),var(--r5));box-shadow:0 0 18px rgba(255,170,100,.5)}
+.bar.me .t i{background:var(--coral)}
+.callout{border-left:3px solid var(--gold);padding:4px 0 4px 18px;color:#c3d0de;max-width:42ch}
+.callout b{color:var(--ink)}
+.duel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(20px,3vw,32px)}
+.num{font-size:clamp(48px,7vw,88px);font-weight:900;line-height:1;white-space:nowrap}
+.card.win{border-color:rgba(255,210,122,.45);box-shadow:0 0 60px -20px rgba(255,160,90,.45)}
+.card.win .num{background:linear-gradient(90deg,var(--r4),var(--r5));-webkit-background-clip:text;background-clip:text;color:transparent}
+.card .lab{color:var(--muted);margin-top:8px}
+.card dl{display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:6px 16px;margin:18px 0 0;font-size:14px;color:var(--muted)}
+.card dd{margin:0;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.gain{margin-top:28px;font-size:clamp(18px,2vw,22px)}.gain b{color:var(--gold)}
+
+/* Estimator */
+.tool{background:linear-gradient(180deg,var(--bg) 0%,var(--bg2) 12%,var(--bg2) 100%)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,3vw,44px);align-items:start}
 form{display:grid;gap:14px}
 .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-label{display:grid;gap:4px;font-size:14px;font-weight:500;color:var(--muted)}
-select,input[type=number]{font:16px Inter,sans-serif;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);width:100%}
-select:focus-visible,input:focus-visible,button:focus-visible,.chip:focus-within{outline:3px solid var(--coral);outline-offset:2px}
-.step{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.step button{border:0;background:var(--panel);color:var(--ink);font-size:20px;cursor:pointer;min-height:44px}
+label{display:grid;gap:5px;font-size:14px;font-weight:500;color:var(--muted)}
+select,input[type=number]{font:16px Inter,sans-serif;min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);width:100%}
+select:focus-visible,input:focus-visible,button:focus-visible,.chip:focus-within{outline:3px solid var(--gold);outline-offset:2px}
+.step{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+.step button{border:0;background:#15263d;color:var(--ink);font-size:20px;cursor:pointer;min-height:46px;transition:background .2s}
+.step button:hover{background:#1d3352}
 .step input{border:0;border-radius:0;text-align:center;-moz-appearance:textfield}
 .step input::-webkit-inner-spin-button{-webkit-appearance:none}
-fieldset{border:0;padding:0;margin:0}legend{font-size:14px;font-weight:500;color:var(--muted);margin-bottom:6px}
+fieldset{border:0;padding:0;margin:0}legend{font-size:14px;font-weight:500;color:var(--muted);margin-bottom:8px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{position:relative;display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;font-size:14px;color:var(--ink);cursor:pointer;user-select:none}
+.chip{position:relative;display:inline-flex;align-items:center;min-height:40px;padding:0 15px;border:1px solid var(--line);border-radius:999px;font-size:14px;cursor:pointer;user-select:none;transition:background .25s,border-color .25s,box-shadow .25s,transform .15s}
+.chip:active{transform:scale(.96)}
 .chip input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0}
-.chip:has(input:checked){background:var(--on);border-color:var(--on);color:#fff}
+.chip:has(input:checked){background:linear-gradient(90deg,#5b4fc4,#a8519a);border-color:transparent;box-shadow:0 0 20px -4px rgba(196,92,166,.7)}
 .presets{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--muted)}
-.presets button{font:500 14px Inter,sans-serif;min-height:36px;padding:0 12px;border:1px dashed var(--line);border-radius:8px;background:none;color:var(--ink);cursor:pointer}
-.tag{background:var(--panel);border-radius:14px;padding:clamp(18px,2.5vw,28px);display:grid;gap:18px}
-.big{font-size:clamp(52px,8vw,84px);line-height:1;font-weight:800;color:var(--coral);letter-spacing:-.02em;white-space:nowrap}
-.big small{font-size:20px;font-weight:600;color:var(--muted);letter-spacing:0;margin-left:6px}
-.range{margin-top:6px;color:var(--muted)}.range b{color:var(--ink);white-space:nowrap}
-.cmp{display:grid;gap:8px;font-size:14px}
-.bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.5em;gap:10px;align-items:center}
-.bar .t{height:12px;background:var(--line);border-radius:0 4px 4px 0;position:relative}
-.bar .t i{position:absolute;inset:0 auto 0 0;border-radius:0 4px 4px 0;background:var(--s3)}
-.bar.me .t i{background:var(--coral)}
-.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.bar span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-h2{font-size:clamp(22px,2.6vw,30px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
+.presets button{font:500 14px Inter,sans-serif;min-height:38px;padding:0 13px;border:1px dashed #2f4566;border-radius:10px;background:none;color:var(--ink);cursor:pointer;transition:border-color .2s,background .2s}
+.presets button:hover{border-color:var(--gold);background:rgba(255,210,122,.06)}
+.tag{position:sticky;top:20px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:clamp(20px,2.6vw,30px);display:grid;gap:20px;box-shadow:0 30px 80px -40px rgba(0,0,0,.8)}
+.big{font-size:clamp(56px,8.5vw,96px);line-height:1;font-weight:900;white-space:nowrap;background:linear-gradient(90deg,var(--r4),var(--r5));-webkit-background-clip:text;background-clip:text;color:transparent}
+.big small{font:600 20px Inter,sans-serif;color:var(--muted);-webkit-text-fill-color:var(--muted);margin-left:8px}
+.range{color:var(--muted)}.range b{color:var(--ink);white-space:nowrap}
+.cmp{display:grid;gap:9px}.cmp .bar{grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.6em;font-size:14px}
 h3{font-size:16px;margin:0 0 8px}
-.sub{color:var(--muted);margin:0 0 16px;max-width:70ch}
-.whatif{display:grid;gap:6px;font-size:14px}
-.whatif div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:5px 0}
+.whatif{display:grid;font-size:14px}
+.whatif div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:7px 0}
 .whatif b{font-variant-numeric:tabular-nums;white-space:nowrap}
-.up{color:light-dark(#006c10,#4cd664)}.down{color:var(--coral)}
-.fig{position:relative;min-height:440px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.up{color:var(--good)}.down{color:var(--coral)}
+.fig{position:relative;min-height:460px;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:radial-gradient(100% 100% at 50% 40%,#0d1d36,var(--bg))}
 .fig canvas{position:absolute;inset:0;width:100%;height:100%}
-.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:6px;white-space:nowrap;display:none;z-index:2}
-.legend{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:13px;color:var(--muted);margin-top:10px}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
-.split{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
-.alt{background:var(--panel)}
-footer{font-size:14px;color:var(--muted)}footer a{color:inherit}
-.loading{color:var(--muted);font-size:14px}
-@media(max-width:820px){.grid,.split{grid-template-columns:minmax(0,1fr)}.tag{order:-1}}
-@media(max-width:420px){.row{grid-template-columns:minmax(0,1fr)}.bar{grid-template-columns:minmax(0,8em) minmax(0,1fr) 4em}}
-@media(prefers-reduced-motion:no-preference){.bar .t i{transition:width .35s ease}}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;font-weight:500;padding:6px 10px;border-radius:8px;white-space:nowrap;display:none;z-index:2}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);margin-top:12px}
+.mapwrap{margin-top:clamp(56px,8vw,100px)}
+.mapwrap h2{font-size:clamp(26px,3.2vw,38px)}
+footer{border-top:1px solid var(--line);padding:56px 0 72px;color:var(--muted);font-size:15px}
+footer .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+footer h3{color:var(--ink)}
+.gh{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:600;text-decoration:none;margin-top:6px}
+
+/* Reveal on scroll */
+.rv{opacity:0;transform:translateY(36px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
+.rv.in{opacity:1;transform:none}
+.rv.d1{transition-delay:.12s}.rv.d2{transition-delay:.24s}
+.t i{transition:width 1.3s cubic-bezier(.2,.7,.2,1)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rv{opacity:1;transform:none;transition:none}.t i{transition:none}.cue i::after{animation:none}}
+@media(max-width:860px){.two,.grid,footer .cols{grid-template-columns:minmax(0,1fr)}.tag{position:static;order:-1}.vign{background:linear-gradient(0deg,rgba(6,13,24,.9) 0%,rgba(6,13,24,.2) 55%,rgba(6,13,24,.5) 100%)}.st{align-items:flex-end;padding-bottom:10vh}.intro h1{font-size:clamp(36px,10vw,52px)}.hud{top:84px;bottom:auto;right:16px;flex-direction:column;align-items:flex-end;gap:2px;font-size:12px}.cue{margin-top:16px}}
+@media(max-width:520px){.duel,.row{grid-template-columns:minmax(0,1fr)}.bar,.cmp .bar{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 4.2em;gap:10px;font-size:14px}.place{top:16px}}
 </style>
 </head>
 <body>
-<header class="band"><div class="wrap">
-  <h1>What should your Airbnb cost per night?</h1>
-  <p>Describe a place anywhere in our 11 Australian regions and get a fair nightly price, estimated by a model trained on 68,595 active listings (Inside Airbnb, September 2026).</p>
-</div></header>
 
-<main>
-<section class="band"><div class="wrap grid">
-  <form id="f" autocomplete="off">
-    <div class="presets" id="presets">Try:</div>
-    <div class="row">
-      <label>Region<select id="region"></select></label>
-      <label>Area<select id="hood"></select></label>
-    </div>
-    <div class="row">
-      <label>Space<select id="room_type"></select></label>
-      <label>Property type<select id="property_group"></select></label>
-    </div>
-    <div class="row" id="steps"></div>
-    <label class="chip" style="justify-self:start"><input type="checkbox" id="shared_bath">Bathroom is shared</label>
-    <fieldset><legend>Amenities</legend><div class="chips" id="amen"></div></fieldset>
-  </form>
-
-  <div class="tag" aria-live="polite">
-    <div>
-      <div class="big" id="price"><span class="loading">Loading model…</span></div>
-      <div class="range" id="range"></div>
-    </div>
-    <div class="cmp" id="cmp"></div>
-    <div>
-      <h3>What would change the price</h3>
-      <div class="whatif" id="whatif"></div>
-    </div>
+<section class="hero" id="hero">
+  <div class="stick">
+    <canvas id="hc"></canvas><canvas id="sc"></canvas>
+    <div class="vign"></div>
+    <div class="place" id="place"></div>
+    <div class="hud" id="hud"></div>
   </div>
+  <div class="steps">
+    <div class="st"><div class="intro">
+      <h1>What does a night in Australia <span>really cost?</span></h1>
+      <p>68,595 Airbnb listings across 11 regions, mapped and modelled. Every light is a place to stay, glowing warmer the more it charges.</p>
+      <div class="cue"><i></i>Scroll to fly in</div>
+      <div class="load" id="load">Loading listings…</div>
+    </div></div>
+    <div class="st"><div class="cap rv"><h2>Lights along the coast</h2><p id="c1">Each light is one listing. Seen from above, they cluster in the cities and along the coast, and the inland stays dark.</p></div></div>
+    <div class="st"><div class="cap rv"><h2 id="c2h">Sydney</h2><p id="c2"></p></div></div>
+    <div class="st"><div class="cap rv"><h2>Bondi and the eastern beaches</h2><p id="c3"></p></div></div>
+    <div class="st" style="min-height:70vh"></div>
+  </div>
+</section>
+
+<section class="ch"><div class="wrap two">
+  <div class="rv">
+    <h2>Holiday coasts cost more than the big cities</h2>
+    <p class="lede">Median nightly price for every active listing in each region.</p>
+    <p class="callout" id="regCall"></p>
+  </div>
+  <div class="bars rv d1" id="regions"></div>
 </div></section>
 
-<section class="band alt"><div class="wrap split">
-  <div>
-    <h2 id="mapTitle">Every listing in the region, by nightly price</h2>
-    <p class="sub">Each dot is an active listing. Your chosen area is in full colour; hover a dot for its price.</p>
+<section class="ch" style="padding-top:0"><div class="wrap two">
+  <div class="rv">
+    <h2>Size and location set most of the price</h2>
+    <p class="lede">How much each feature moves the full model's prediction, on average (mean absolute SHAP value). Longer bar, bigger influence.</p>
+    <p class="callout">Amenities matter less than you might think: a pool is the only one that comes close to the top ten.</p>
+  </div>
+  <div class="bars rv d1" id="drivers"></div>
+</div></section>
+
+<section class="ch" style="padding-top:0"><div class="wrap">
+  <div class="rv">
+    <h2>A quarter more accurate than a rule of thumb</h2>
+    <p class="lede">Average miss per night, tested on hosts the model never saw (5-fold cross-validation grouped by host).</p>
+  </div>
+  <div class="duel">
+    <div class="card rv d1"><div class="num" data-count="" id="baseNum">$0</div><div class="lab">Rule of thumb: median price for the same region, space and bedroom count</div><dl id="baseDl"></dl></div>
+    <div class="card win rv d2"><div class="num" data-count="" id="lgbNum">$0</div><div class="lab">LightGBM model using 37 features: size, location, amenities, reviews and host details</div><dl id="lgbDl"></dl></div>
+  </div>
+  <p class="gain rv" id="gain"></p>
+</div></section>
+
+<section class="ch tool" id="estimate"><div class="wrap">
+  <div class="rv">
+    <h2>Price your own place</h2>
+    <p class="lede">Describe a listing and the model prices it instantly, right in your browser. This version uses only what you can type in, so it misses by <b id="appMae">$102</b> on average.</p>
+  </div>
+  <div class="grid rv d1">
+    <form id="f" autocomplete="off">
+      <div class="presets" id="presets">Try:</div>
+      <div class="row">
+        <label>Region<select id="region"></select></label>
+        <label>Area<select id="hood"></select></label>
+      </div>
+      <div class="row">
+        <label>Space<select id="room_type"></select></label>
+        <label>Property type<select id="property_group"></select></label>
+      </div>
+      <div class="row" id="steps"></div>
+      <label class="chip" style="justify-self:start"><input type="checkbox" id="shared_bath">Bathroom is shared</label>
+      <fieldset><legend>Amenities</legend><div class="chips" id="amen"></div></fieldset>
+    </form>
+    <div class="tag" aria-live="polite">
+      <div>
+        <div class="big" id="price">$–</div>
+        <div class="range" id="range">Loading model…</div>
+      </div>
+      <div class="cmp" id="cmp"></div>
+      <div><h3>What would change the price</h3><div class="whatif" id="whatif"></div></div>
+    </div>
+  </div>
+
+  <div class="mapwrap rv">
+    <h2 id="mapTitle">Every listing in the region</h2>
+    <p class="lede" style="margin-bottom:20px">Your chosen area glows; the rest of the region is dimmed. Hover a light for its price.</p>
     <div class="fig" id="fig"><canvas id="map"></canvas><div class="tip" id="tip"></div></div>
     <div class="legend" id="legend"></div>
   </div>
-  <div>
-    <h2>Median price by region</h2>
-    <p class="sub">All active listings, every size and type.</p>
-    <div class="cmp" id="regions"></div>
-  </div>
 </div></section>
 
-<section class="band"><div class="wrap">
-  <h2>How the estimate works</h2>
-  <p class="sub" id="method"></p>
-  <footer>
-    <p>Data: <a href="https://insideairbnb.com/get-the-data/">Inside Airbnb</a>, listings scraped September 2026, covering every state except the NT and ACT. Listings without a price, with no reviews in the past year, with a minimum stay of 30+ nights, or with extreme prices were removed.</p>
-    <p>Limits: these are advertised prices on one date, not what guests paid, and prices move with the season. Reviews and host history also affect price but can't be known for a new listing, so this model leaves them out.</p>
-  </footer>
-</div></section>
-</main>
+<footer><div class="wrap cols">
+  <div><h3>About this project</h3><p>A data science project predicting Australian Airbnb prices: data cleaning in pandas, a LightGBM model explained with SHAP, and this page, which runs the model in the browser.</p><a class="gh" id="ghLink" href="https://github.com/Harshini-Mitra/aus-airbnb">View the code on GitHub</a></div>
+  <div><h3>Data</h3><p><a href="https://insideairbnb.com/get-the-data/">Inside Airbnb</a>, listings scraped September 2026, covering every state except the NT and ACT. Removed: listings without a price, with no reviews in the past year, with a minimum stay of 30+ nights, or with extreme prices.</p></div>
+  <div><h3>Limits</h3><p>These are advertised prices on one date, not what guests paid, and prices move with the season. The SHAP chart shows association, not cause: reviews per month partly reflects demand, which price itself affects.</p></div>
+</div></footer>
 
 <script src="predict.js"></script>
 <script>
@@ -142,39 +228,188 @@ footer{font-size:14px;color:var(--muted)}footer a{color:inherit}
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = v => '$' + Math.round(v).toLocaleString('en-AU');
-const nice = s => (s === s.toUpperCase() ? s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : s)
-  .replace(/ (Shire|City) Council$/i, '').replace(/ Council$/i, '');
-const AM_LABEL = {pool:'Pool',hot_tub:'Hot tub',air_con:'Air con',free_parking:'Free parking',wifi:'Wi-fi',kitchen:'Kitchen',
-  washer:'Washer',bbq:'BBQ',beach_access:'Beach access',ocean_view:'Ocean view',pets_allowed:'Pets allowed',fireplace:'Fireplace'};
+const nice = s => (s === s.toUpperCase() ? s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : s).replace(/ (Shire|City) Council$/i, '').replace(/ Council$/i, '');
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const RAMP = ['#34508f','#6a5fd0','#c45ca6','#ff7a5a','#ffd27a'];
+const DIM = '#1a2840';
+const ease = t => 1 - Math.pow(1 - t, 3);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+let M = null, PTS = [], BINS = [];
+const binOf = p => BINS.filter(b => p > b).length;
+
+/* ---------- Reveal, counters and bars on scroll ---------- */
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  e.target.classList.add('in');
+  e.target.querySelectorAll('.t i[data-w]').forEach(i => i.style.width = i.dataset.w);
+  e.target.querySelectorAll('[data-to]').forEach(countUp);
+  io.unobserve(e.target);
+}), {threshold: .18});
+function watch(root){ (root || document).querySelectorAll('.rv:not(.in)').forEach(el => io.observe(el)); }
+function countUp(el){
+  const to = +el.dataset.to, t0 = performance.now(), dur = RM ? 0 : 1400;
+  const step = now => { const k = dur ? clamp((now - t0) / dur, 0, 1) : 1; el.textContent = money(to * ease(k)); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function barRows(rows, max, cls){
+  return rows.map(([l, v, txt, c]) => `<div class="bar ${c || cls || ''}"><span title="${esc(l)}">${esc(l)}</span><div class="t"><i data-w="${(v / max * 100).toFixed(1)}%"></i></div><span>${esc(txt)}</span></div>`).join('');
+}
+
+/* ---------- Hero map ---------- */
+const hc = $('hc'), sc = $('sc'), hero = $('hero');
+// Rough, hand-simplified coastline: context at country scale only, faded out as you zoom in
+const COAST = [[[142.5,-10.7],[143.5,-12.5],[145.3,-14.9],[145.4,-16.4],[146.3,-18.9],[148.8,-20.3],[150.8,-22.6],[151.3,-23.9],[153.2,-25.9],[153.6,-28.2],[153.2,-30.2],[152.9,-31.4],[151.5,-33.3],[151.2,-34],[150.6,-35.2],[150.1,-36.3],[149.9,-37.5],[148,-37.8],[146.3,-39.1],[144.9,-37.9],[144.6,-38.3],[143.5,-38.8],[141.6,-38.4],[140,-37.6],[139.6,-36.9],[138.9,-35.5],[138.5,-35],[138.1,-34.2],[137.8,-35.1],[136.9,-35.3],[137.4,-34],[137.8,-32.9],[136.2,-34.5],[135.2,-34.8],[134.2,-32.9],[132.6,-31.9],[131.1,-31.5],[129,-31.7],[126.1,-32.3],[124,-33],[123.6,-33.9],[121.9,-33.8],[119.9,-34],[118,-35],[116.6,-35],[115.1,-34.3],[115.7,-33.3],[115.7,-31.8],[115,-29.5],[114.2,-28.1],[113.5,-26.5],[113.7,-24.5],[114,-21.9],[116.7,-20.6],[118.8,-20.3],[121,-19.5],[122.2,-17.9],[123,-16.4],[124.4,-15.5],[126,-14.2],[127.7,-14.1],[129.4,-14.9],[129.8,-13.5],[130.6,-12.4],[132.6,-11.4],[132.9,-12.3],[135,-12.1],[136.8,-12.2],[136.4,-13.3],[135.5,-14.9],[137,-15.9],[139.3,-17.4],[140.8,-17.4],[141.6,-15],[141.5,-12.6],[142.5,-10.7]],
+  [[144.6,-40.7],[146.6,-41.1],[148.3,-40.9],[148.3,-42],[147.9,-43.2],[146.9,-43.6],[145.9,-43.5],[145.2,-42.3],[144.7,-41.2],[144.6,-40.7]]];
+const VIEWS = [
+  {lon: 134, lat: -26.8, span: 34.5, name: 'Australia', sub: '11 regions'},
+  {lon: 151.13, lat: -33.84, span: .42, name: 'Sydney', sub: 'New South Wales'},
+  {lon: 151.255, lat: -33.895, span: .07, name: 'Bondi', sub: 'Eastern beaches, Sydney'},
+];
+let introT = RM ? 1 : 0, introStart = 0, heroVisible = true, heroW = 0, heroH = 0, starts = null;
+function heroView(){
+  const r = hero.getBoundingClientRect();
+  const p = clamp(-r.top / Math.max(1, r.height - innerHeight), 0, 1);
+  // 0-.22 Australia; .22-.55 zoom to Sydney; .55-.68 hold; .68-.88 zoom to Bondi; then hold
+  const seg = (a, b) => { const t = clamp((p - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  let A = VIEWS[0], B = VIEWS[1], t = seg(.22, .55);
+  if (p > .6){ A = VIEWS[1]; B = VIEWS[2]; t = seg(.68, .88); }
+  const span = A.span * Math.pow(B.span / A.span, t);
+  const w = (A.span - span) / (A.span - B.span || 1);
+  const wide = innerWidth > 860; // keep the subject clear of the captions
+  return {lon: A.lon + (B.lon - A.lon) * w, lat: A.lat + (B.lat - A.lat) * w, span, shift: wide ? .14 : 0, vy: wide ? .5 : .42, label: t > .5 ? B : A};
+}
+function projector(v, W, H){
+  const k = Math.cos(v.lat * Math.PI / 180);
+  const s = Math.min(H / v.span * (v.vy < .5 ? .62 : 1), W * (v.shift ? .62 : 1) / (v.span * 1.25 / k)) * .95;
+  const cx = W * (.5 + v.shift), cy = H * v.vy;
+  return [p => cx + (p.lon - v.lon) * k * s, p => cy - (p.lat - v.lat) * s, s];
+}
+function sizeCanvas(c){
+  const dpr = Math.min(devicePixelRatio || 1, 2), W = c.clientWidth, H = c.clientHeight;
+  if (c.width !== Math.round(W * dpr)){ c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return [g, W, H];
+}
+let lastPlace = '';
+function drawHero(){
+  if (!PTS.length) return;
+  const [g, W, H] = sizeCanvas(hc); heroW = W; heroH = H;
+  g.clearRect(0, 0, W, H);
+  const v = heroView(), [px, py, s] = projector(v, W, H);
+  const r = clamp(1.3 + Math.log10(s / 25) * .55, 1.3, 2.8);
+  const it = ease(clamp(introT, 0, 1));
+  const ca = clamp((v.span - 4) / 20, 0, 1) * it;
+  if (ca > 0){
+    g.strokeStyle = 'rgba(150,180,230,' + (.22 * ca) + ')'; g.fillStyle = 'rgba(40,70,120,' + (.10 * ca) + ')'; g.lineWidth = 1; g.lineJoin = 'round';
+    for (const poly of COAST){ g.beginPath(); poly.forEach(([lo, la], i) => { const q = {lon: lo, lat: la}; i ? g.lineTo(px(q), py(q)) : g.moveTo(px(q), py(q)); }); g.fill(); g.stroke(); }
+  }
+  g.globalCompositeOperation = 'lighter';
+  for (let pass = 0; pass < 2; pass++)
+  for (let b = 0; b < 5; b++){
+    if (pass === 0){ if (RM || !('filter' in g)) continue; g.filter = 'blur(' + (r * 2.5).toFixed(1) + 'px)'; g.globalAlpha = .5; } else { g.filter = 'none'; g.globalAlpha = .4 + b * .1; }
+    g.fillStyle = RAMP[b]; g.beginPath();
+    for (const p of PTS){
+      if (p.b !== b) continue;
+      let x = px(p), y = py(p);
+      if (it < 1){ const d = clamp((introT - p.d) / (1 - .45), 0, 1), e = ease(d); x = p.sx * W + (x - p.sx * W) * e; y = p.sy * H + (y - p.sy * H) * e; }
+      if (x < -4 || y < -4 || x > W + 4 || y > H + 4) continue;
+      g.rect(x - r / 2, y - r / 2, r, r);
+    }
+    g.fill();
+  }
+  g.filter = 'none'; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  const L = v.label, key = L.name;
+  if (key !== lastPlace){ lastPlace = key; $('place').innerHTML = `${esc(L.sub)}<b>${esc(L.name)}</b>`; }
+}
+// Twinkling: a few hundred lights pulse on a separate layer
+let sparks = [], lastSpark = 0;
+function sparkle(now){
+  if (!heroVisible || RM || !PTS.length || introT < 1){ return; }
+  const [g, W, H] = sizeCanvas(sc);
+  g.clearRect(0, 0, W, H);
+  if (now - lastSpark > 120){
+    lastSpark = now;
+    for (let i = 0; i < 14; i++){ const p = PTS[(Math.random() * PTS.length) | 0]; sparks.push({p, t0: now, life: 1600 + Math.random() * 1600}); }
+    sparks = sparks.filter(s => now - s.t0 < s.life);
+  }
+  const v = heroView(), [px, py] = projector(v, W, H);
+  g.globalCompositeOperation = 'lighter';
+  for (const s of sparks){
+    const x = px(s.p), y = py(s.p); if (x < 0 || y < 0 || x > W || y > H) continue;
+    const a = Math.sin(Math.PI * (now - s.t0) / s.life), rad = 3 + 5 * a;
+    const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+    gr.addColorStop(0, RAMP[s.p.b] + 'ff'); gr.addColorStop(1, RAMP[s.p.b] + '00');
+    g.globalAlpha = a * .9; g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill();
+  }
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+}
+function loop(now){
+  if (introT < 1 && introStart){ introT = (now - introStart) / 2600; drawHero(); }
+  sparkle(now);
+  requestAnimationFrame(loop);
+}
+let ticking = false;
+addEventListener('scroll', () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { ticking = false; if (heroVisible) drawHero(); }); }, {passive: true});
+new IntersectionObserver(es => { heroVisible = es[0].isIntersecting; }).observe(hero);
+const heroRO = new ResizeObserver(() => drawHero()); heroRO.observe(hc);
+
+function heroHud(){
+  const lab = [`Under ${money(BINS[0])}`, `${money(BINS[0])}–${money(BINS[1])}`, `${money(BINS[1])}–${money(BINS[2])}`, `${money(BINS[2])}–${money(BINS[3])}`, `Over ${money(BINS[3])}`];
+  $('hud').innerHTML = lab.map((l, i) => `<span style="color:${RAMP[i]}"><i></i><span style="color:var(--muted)">${l}</span></span>`).join('');
+}
+
+/* ---------- Story chapters (need model.json) ---------- */
+function story(){
+  const regs = [...M.regions].sort((a, b) => b.median - a.median), top = regs[0], low = regs[regs.length - 1];
+  const syd = M.regions.find(r => r.region === 'Sydney'), wav = syd && syd.hoods.find(h => h[0] === 'Waverley');
+  const big = ['Sydney', 'Melbourne', 'Brisbane'];
+  $('regions').innerHTML = barRows(regs.map(r => [r.region, r.median, money(r.median), big.includes(r.region) ? '' : 'hot']), top.median * 1.05);
+  $('regCall').innerHTML = `<b>${esc(top.region)}</b> leads at ${money(top.median)} a night, nearly double <b>${esc(low.region)}</b> at ${money(low.median)}. Glowing bars are holiday regions; the plain ones are the three big capitals.`;
+  const dmax = M.drivers[0][1];
+  $('drivers').innerHTML = barRows(M.drivers.map(([n, v], i) => [n, v, (v / dmax * 100).toFixed(0), i < 4 ? 'hot' : '']), dmax * 1.05);
+  const B = M.full_model.baseline, G = M.full_model.lightgbm;
+  $('baseNum').dataset.to = B['MAE_$']; $('lgbNum').dataset.to = G['MAE_$'];
+  const dl = m => `<dt>Median miss</dt><dd>${money(m['MedianAE_$'])}</dd><dt>Typical % error</dt><dd>${m['MAPE_%']}%</dd>`;
+  $('baseDl').innerHTML = dl(B); $('lgbDl').innerHTML = dl(G);
+  $('gain').innerHTML = `The model cuts the average miss by <b>${Math.round((1 - G['MAE_$'] / B['MAE_$']) * 100)}%</b>, from ${money(B['MAE_$'])} to ${money(G['MAE_$'])} a night.`;
+  $('appMae').textContent = money(M.cv.mae);
+  if (syd){
+    $('c2h').textContent = `Sydney: ${syd.n.toLocaleString('en-AU')} listings`;
+    $('c2').textContent = `The median is ${money(syd.median)} a night. The brightest, warmest lights gather around the harbour and along the beaches.`;
+  }
+  if (syd && wav) $('c3').textContent = `Waverley, home to Bondi, has a median of ${money(wav[2])}: ${Math.round((wav[2] / syd.median - 1) * 100)}% above Sydney's. Same city, a beach premium.`;
+  // Recheck bars that were already revealed before data arrived
+  document.querySelectorAll('.rv.in .t i[data-w]').forEach(i => i.style.width = i.dataset.w);
+  document.querySelectorAll('.rv.in [data-to]').forEach(countUp);
+}
+
+/* ---------- Estimator ---------- */
+const AM_LABEL = {pool:'Pool',hot_tub:'Hot tub',air_con:'Air con',free_parking:'Free parking',wifi:'Wi-fi',kitchen:'Kitchen',washer:'Washer',bbq:'BBQ',beach_access:'Beach access',ocean_view:'Ocean view',pets_allowed:'Pets allowed',fireplace:'Fireplace'};
 const STEPS = [['accommodates','Guests',1,16],['bedrooms','Bedrooms',0,10],['beds','Beds',1,16],['bathrooms','Bathrooms',0.5,8]];
 const PRESETS = [
   {name:'Bondi 2-bed apartment', region:'Sydney', hood:'Waverley', room_type:'Entire home/apt', property_group:'Apartment / unit', accommodates:4, bedrooms:2, beds:2, bathrooms:1, am:['wifi','kitchen','washer']},
   {name:'Hobart cottage', region:'Tasmania', hood:'Hobart', room_type:'Entire home/apt', property_group:'Cottage / cabin', accommodates:2, bedrooms:1, beds:1, bathrooms:1, am:['wifi','kitchen','fireplace','free_parking']},
   {name:'Margaret River family house', region:'Western Australia', hood:'AUGUSTA-MARGARET RIVER', room_type:'Entire home/apt', property_group:'House', accommodates:8, bedrooms:4, beds:5, bathrooms:2, am:['wifi','kitchen','washer','bbq','air_con','free_parking']},
+  {name:'Noosa beach house', region:'Sunshine Coast', hood:'Noosa Heads', room_type:'Entire home/apt', property_group:'House', accommodates:6, bedrooms:3, beds:3, bathrooms:2, am:['wifi','kitchen','washer','pool','air_con','beach_access']},
   {name:'Melbourne CBD room', region:'Melbourne', hood:'Melbourne', room_type:'Private room', property_group:'Apartment / unit', accommodates:2, bedrooms:1, beds:1, bathrooms:1, shared:1, am:['wifi','kitchen','washer']},
 ];
-let M, PTS = [], state;
-
-function save(){ try{ localStorage.setItem('aus-bnb', JSON.stringify(state)); }catch(e){} }
-function load(){ try{ return JSON.parse(localStorage.getItem('aus-bnb')); }catch(e){ return null; } }
-
+let state, shownPrice = 0;
+function save(){ try { localStorage.setItem('aus-bnb', JSON.stringify(state)); } catch (e) {} }
+function loadSaved(){ try { return JSON.parse(localStorage.getItem('aus-bnb')); } catch (e) { return null; } }
+function fromPreset(p){ return {ri: M.regions.findIndex(r => r.region === p.region), hood: p.hood, room_type: p.room_type, property_group: p.property_group, accommodates: p.accommodates, bedrooms: p.bedrooms, beds: p.beds, bathrooms: p.bathrooms, shared_bath: p.shared || 0, am: [...p.am]}; }
 function buildForm(){
-  $('region').innerHTML = M.regions.map((r,i) => `<option value="${i}">${esc(r.region)} (${esc(r.state)})</option>`).join('');
+  $('region').innerHTML = M.regions.map((r, i) => `<option value="${i}">${esc(r.region)} (${esc(r.state)})</option>`).join('');
   $('room_type').innerHTML = M.room_types.map(v => `<option>${esc(v)}</option>`).join('');
   $('property_group').innerHTML = M.property_groups.map(v => `<option>${esc(v)}</option>`).join('');
-  $('steps').innerHTML = STEPS.map(([k,l,mn,mx]) => `<label>${l}<div class="step"><button type="button" data-k="${k}" data-d="-1" aria-label="Fewer ${l.toLowerCase()}">−</button><input type="number" id="${k}" min="${mn}" max="${mx}" step="${k==='bathrooms'?0.5:1}"><button type="button" data-k="${k}" data-d="1" aria-label="More ${l.toLowerCase()}">+</button></div></label>`).join('');
-  $('amen').innerHTML = M.amenities.map(a => `<label class="chip"><input type="checkbox" data-a="${a}">${AM_LABEL[a]||a}</label>`).join('');
-  $('presets').innerHTML = 'Try:' + PRESETS.map((p,i) => `<button type="button" data-p="${i}">${esc(p.name)}</button>`).join('');
-  $('regions').innerHTML = '';
+  $('steps').innerHTML = STEPS.map(([k, l, mn, mx]) => `<label>${l}<div class="step"><button type="button" data-k="${k}" data-d="-1" aria-label="Fewer ${l.toLowerCase()}">−</button><input type="number" id="${k}" min="${mn}" max="${mx}" step="${k === 'bathrooms' ? 0.5 : 1}"><button type="button" data-k="${k}" data-d="1" aria-label="More ${l.toLowerCase()}">+</button></div></label>`).join('');
+  $('amen').innerHTML = M.amenities.map(a => `<label class="chip"><input type="checkbox" data-a="${a}">${AM_LABEL[a] || a}</label>`).join('');
+  $('presets').innerHTML = 'Try:' + PRESETS.map((p, i) => `<button type="button" data-p="${i}">${esc(p.name)}</button>`).join('');
 }
-
 function fillHoods(){
   const r = M.regions[state.ri];
   if (!r.hoods.some(h => h[0] === state.hood)) state.hood = r.hoods[0][0];
   $('hood').innerHTML = r.hoods.map(h => `<option value="${esc(h[0])}">${esc(nice(h[0]))}</option>`).join('');
   $('hood').value = state.hood;
 }
-
 function toForm(){
   $('region').value = state.ri; fillHoods();
   $('room_type').value = state.room_type; $('property_group').value = state.property_group;
@@ -182,99 +417,81 @@ function toForm(){
   $('shared_bath').checked = !!state.shared_bath;
   document.querySelectorAll('[data-a]').forEach(c => c.checked = state.am.includes(c.dataset.a));
 }
-
 function row(s){
-  const r = {region: M.regions[s.ri].region, neighbourhood_cleansed: s.hood, room_type: s.room_type,
-    property_group: s.property_group, accommodates: s.accommodates, bedrooms: s.bedrooms, beds: s.beds,
-    bathrooms: s.bathrooms, shared_bath: s.shared_bath ? 1 : 0};
+  const r = {region: M.regions[s.ri].region, neighbourhood_cleansed: s.hood, room_type: s.room_type, property_group: s.property_group,
+    accommodates: s.accommodates, bedrooms: s.bedrooms, beds: s.beds, bathrooms: s.bathrooms, shared_bath: s.shared_bath ? 1 : 0};
   M.amenities.forEach(a => r['has_' + a] = s.am.includes(a) ? 1 : 0);
   return r;
 }
 const est = s => PriceModel.price(M, row(s));
-
+let priceAnim = 0;
+function tweenPrice(to){
+  const from = shownPrice || to * .6, t0 = performance.now(), dur = RM ? 0 : 650, id = ++priceAnim;
+  const step = now => { if (id !== priceAnim) return; const k = dur ? clamp((now - t0) / dur, 0, 1) : 1; shownPrice = from + (to - from) * ease(k);
+    $('price').innerHTML = `${money(shownPrice)}<small>/ night</small>`; if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
 function render(){
-  const p = est(state), r = M.regions[state.ri];
-  const hood = r.hoods.find(h => h[0] === state.hood);
-  $('price').innerHTML = `${money(p)}<small>/ night</small>`;
-  $('range').innerHTML = `Most similar listings charge between <b>${money(p*Math.exp(M.resid_q25))}</b> and <b>${money(p*Math.exp(M.resid_q75))}</b>.`;
-  const rows = [['Your estimate', p, 1], [nice(state.hood) + ' median', hood[2]], [r.region + ' median', r.median]];
-  const max = Math.max(...rows.map(x => x[1])) * 1.1;
-  $('cmp').innerHTML = rows.map(([l,v,me]) => `<div class="bar${me?' me':''}"><span title="${esc(l)}">${esc(l)}</span><div class="t"><i style="width:${(v/max*100).toFixed(1)}%"></i></div><span>${money(v)}</span></div>`).join('');
-
+  const p = est(state), r = M.regions[state.ri], hood = r.hoods.find(h => h[0] === state.hood);
+  tweenPrice(p);
+  $('range').innerHTML = `Most similar listings charge between <b>${money(p * Math.exp(M.resid_q25))}</b> and <b>${money(p * Math.exp(M.resid_q75))}</b>.`;
+  const rows = [['Your estimate', p, money(p), 'me'], [nice(state.hood) + ' median', hood[2], money(hood[2])], [r.region + ' median', r.median, money(r.median)]];
+  $('cmp').innerHTML = barRows(rows, Math.max(...rows.map(x => x[1])) * 1.1);
+  requestAnimationFrame(() => $('cmp').querySelectorAll('.t i').forEach(i => i.style.width = i.dataset.w));
   const alts = [];
-  const tweak = (label, ch) => { const s = {...state, am:[...state.am], ...ch(state)}; alts.push([label, est(s) - p]); };
-  if (state.bedrooms < 10) tweak('One more bedroom', s => ({bedrooms: s.bedrooms+1, beds: s.beds+1, accommodates: s.accommodates+2}));
-  if (state.bathrooms < 8) tweak('One more bathroom', s => ({bathrooms: s.bathrooms+1}));
-  ['pool','ocean_view','hot_tub','air_con'].forEach(a => {
-    if (!state.am.includes(a)) tweak('Add ' + AM_LABEL[a].toLowerCase(), s => ({am:[...s.am, a]}));
-  });
-  if (state.room_type !== 'Entire home/apt') tweak('Rent the whole place', () => ({room_type:'Entire home/apt', shared_bath:0}));
-  if (state.shared_bath) tweak('Private bathroom', () => ({shared_bath:0}));
-  const best = r.hoods.slice(0, 8).filter(h => h[0] !== state.hood)
-    .map(h => [h[0], est({...state, hood:h[0]}) - p]).sort((a,b) => b[1]-a[1])[0];
+  const tweak = (label, ch) => { const s = {...state, am: [...state.am], ...ch(state)}; alts.push([label, est(s) - p]); };
+  if (state.bedrooms < 10) tweak('One more bedroom', s => ({bedrooms: s.bedrooms + 1, beds: s.beds + 1, accommodates: s.accommodates + 2}));
+  if (state.bathrooms < 8) tweak('One more bathroom', s => ({bathrooms: s.bathrooms + 1}));
+  ['pool', 'ocean_view', 'hot_tub', 'air_con'].forEach(a => { if (!state.am.includes(a)) tweak('Add ' + AM_LABEL[a].toLowerCase(), s => ({am: [...s.am, a]})); });
+  if (state.room_type !== 'Entire home/apt') tweak('Rent the whole place', () => ({room_type: 'Entire home/apt', shared_bath: 0}));
+  if (state.shared_bath) tweak('Private bathroom', () => ({shared_bath: 0}));
+  const best = r.hoods.slice(0, 8).filter(h => h[0] !== state.hood).map(h => [h[0], est({...state, hood: h[0]}) - p]).sort((a, b) => b[1] - a[1])[0];
   if (best) alts.push(['Same place in ' + nice(best[0]), best[1]]);
-  $('whatif').innerHTML = alts.sort((a,b) => b[1]-a[1]).map(([l,d]) =>
-    `<div><span>${esc(l)}</span><b class="${d>=0?'up':'down'}">${d>=0?'+':'−'}${money(Math.abs(d))}</b></div>`).join('');
-
-  const rmax = Math.max(...M.regions.map(x => x.median)) * 1.08;
-  $('regions').innerHTML = [...M.regions].sort((a,b) => b.median - a.median).map(x =>
-    `<div class="bar${x===r?' me':''}"><span>${esc(x.region)}</span><div class="t"><i style="width:${(x.median/rmax*100).toFixed(1)}%"></i></div><span>${money(x.median)}</span></div>`).join('');
-  $('mapTitle').textContent = `Every listing in ${r.region}, by nightly price`;
-  $('method').textContent = `A gradient-boosted tree model (LightGBM, ${M.trees.length} trees) predicts the log of the nightly price from the region, area, space, property type, size and amenities. Tested on hosts it never saw, it is off by ${money(M.cv.mae)} a night on average (${M.cv.mape}% typical error), against $122 for the simple rule "median price for the same region, space and bedroom count". The range shows where the middle half of real listings fall relative to the model's estimate. The model runs entirely in your browser.`;
+  $('whatif').innerHTML = alts.sort((a, b) => b[1] - a[1]).map(([l, d]) => `<div><span>${esc(l)}</span><b class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '+' : '−'}${money(Math.abs(d))}</b></div>`).join('');
+  $('mapTitle').textContent = `Every listing in ${r.region}`;
   drawMap(); save();
 }
 
-// ---- Map -------------------------------------------------------------------
+/* ---------- Region map in the estimator ---------- */
 const cv = $('map'), tip = $('tip');
-let proj = null, shown = [], bins = [];
-const probe = document.createElement('span'); probe.style.display = 'none'; document.body.appendChild(probe);
-function colours(){ return ['--s1','--s2','--s3','--s4','--s5','--dim'].map(v => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; }); }
-function q(a, p){ return a[Math.min(a.length-1, Math.floor(p*a.length))]; }
+let shown = [];
+function q(a, p){ return a[Math.min(a.length - 1, Math.floor(p * a.length))]; }
 function drawMap(){
-  if (!PTS.length) return;
-  const W = cv.clientWidth, H = cv.clientHeight, dpr = devicePixelRatio || 1;
-  cv.width = W*dpr; cv.height = H*dpr;
-  const g = cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  if (!PTS.length || !state) return;
+  const [g, W, H] = sizeCanvas(cv); g.clearRect(0, 0, W, H);
   const pts = PTS.filter(p => p.r === +state.ri);
-  const lats = pts.map(p => p.lat).sort((a,b)=>a-b), lons = pts.map(p => p.lon).sort((a,b)=>a-b);
-  const la0 = q(lats,.005), la1 = q(lats,.995), lo0 = q(lons,.005), lo1 = q(lons,.995);
-  const k = Math.cos((la0+la1)/2 * Math.PI/180), pad = 18;
-  const s = Math.min((W-2*pad)/((lo1-lo0)*k || 1), (H-2*pad)/((la1-la0) || 1));
-  const ox = (W - (lo1-lo0)*k*s)/2, oy = (H - (la1-la0)*s)/2;
-  proj = p => [ox + (p.lon-lo0)*k*s, oy + (la1-p.lat)*s];
-  const prices = pts.map(p => p.p).sort((a,b)=>a-b);
-  bins = [.2,.4,.6,.8].map(x => q(prices, x));
-  const col = colours(), bin = v => bins.filter(b => v > b).length;
-  const r = W < 520 ? 1.8 : 2.4;
+  const lats = pts.map(p => p.lat).sort((a, b) => a - b), lons = pts.map(p => p.lon).sort((a, b) => a - b);
+  const la0 = q(lats, .005), la1 = q(lats, .995), lo0 = q(lons, .005), lo1 = q(lons, .995);
+  const k = Math.cos((la0 + la1) / 2 * Math.PI / 180), pad = 20;
+  const s = Math.min((W - 2 * pad) / ((lo1 - lo0) * k || 1), (H - 2 * pad) / ((la1 - la0) || 1));
+  const ox = (W - (lo1 - lo0) * k * s) / 2, oy = (H - (la1 - la0) * s) / 2;
+  const prices = pts.map(p => p.p).sort((a, b) => a - b), bins = [.2, .4, .6, .8].map(x => q(prices, x));
+  const bin = v => bins.filter(b => v > b).length, r = W < 520 ? 1.8 : 2.4;
   shown = [];
-  const draw = (sel) => pts.forEach(p => {
-    if ((p.h === state.hood) !== sel) return;
-    const [x,y] = proj(p); if (x < 0 || y < 0 || x > W || y > H) return;
-    g.fillStyle = sel ? col[bin(p.p)] : col[5];
-    g.beginPath(); g.arc(x, y, sel ? r+0.6 : r, 0, 7); g.fill();
-    if (sel) shown.push([x,y,p]);
-  });
-  draw(false); draw(true);
+  g.fillStyle = DIM; g.beginPath();
+  for (const p of pts){ if (p.h === state.hood) continue; const x = ox + (p.lon - lo0) * k * s, y = oy + (la1 - p.lat) * s; if (x >= 0 && y >= 0 && x <= W && y <= H) g.rect(x - r / 2, y - r / 2, r, r); }
+  g.fill();
+  for (const p of pts){
+    if (p.h !== state.hood) continue;
+    const x = ox + (p.lon - lo0) * k * s, y = oy + (la1 - p.lat) * s; if (x < 0 || y < 0 || x > W || y > H) continue;
+    g.fillStyle = RAMP[bin(p.p)]; g.beginPath(); g.arc(x, y, r + .7, 0, 7); g.fill(); shown.push([x, y, p]);
+  }
   const lab = [`Under ${money(bins[0])}`, `${money(bins[0])}–${money(bins[1])}`, `${money(bins[1])}–${money(bins[2])}`, `${money(bins[2])}–${money(bins[3])}`, `Over ${money(bins[3])}`];
-  $('legend').innerHTML = lab.map((l,i) => `<span><i style="background:${col[i]}"></i>${l}</span>`).join('') +
-    `<span><i style="background:${col[5]}"></i>Other areas</span>`;
+  $('legend').innerHTML = lab.map((l, i) => `<span style="color:${RAMP[i]}"><i></i><span style="color:var(--muted)">${l}</span></span>`).join('') + `<span style="color:#3a4d6a"><i></i><span style="color:var(--muted)">Rest of region</span></span>`;
 }
 cv.addEventListener('pointermove', e => {
   const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
   let best = null, bd = 144;
-  for (const s of shown){ const d = (s[0]-x)**2 + (s[1]-y)**2; if (d < bd){ bd = d; best = s; } }
+  for (const s of shown){ const d = (s[0] - x) ** 2 + (s[1] - y) ** 2; if (d < bd){ bd = d; best = s; } }
   if (!best){ tip.style.display = 'none'; return; }
   tip.textContent = `${money(best[2].p)} a night · ${nice(best[2].h)}`;
   tip.style.display = 'block';
-  tip.style.left = Math.min(best[0] + 12, b.width - tip.offsetWidth - 6) + 'px';
-  tip.style.top = Math.max(best[1] - 34, 6) + 'px';
+  tip.style.left = Math.max(6, Math.min(best[0] + 12, b.width - tip.offsetWidth - 6)) + 'px';
+  tip.style.top = Math.max(best[1] - 36, 6) + 'px';
 });
 cv.addEventListener('pointerleave', () => tip.style.display = 'none');
-const ro = new ResizeObserver(() => drawMap()); ro.observe($('fig'));
-const mq = matchMedia('(prefers-color-scheme: dark)'); mq.addEventListener('change', drawMap);
-const mo = new MutationObserver(drawMap); mo.observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+const mapRO = new ResizeObserver(() => drawMap()); mapRO.observe($('fig'));
 
-// ---- Events ----------------------------------------------------------------
 $('f').addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'region'){ state.ri = +t.value; fillHoods(); state.hood = $('hood').value; }
@@ -282,40 +499,42 @@ $('f').addEventListener('change', e => {
   else if (t.id === 'room_type' || t.id === 'property_group') state[t.id] = t.value;
   else if (t.id === 'shared_bath') state.shared_bath = t.checked ? 1 : 0;
   else if (t.dataset.a) state.am = [...document.querySelectorAll('[data-a]:checked')].map(c => c.dataset.a);
-  else if (STEPS.some(s => s[0] === t.id)){ const [,,mn,mx] = STEPS.find(s => s[0] === t.id); state[t.id] = Math.min(mx, Math.max(mn, +t.value || mn)); t.value = state[t.id]; }
+  else { const st = STEPS.find(s => s[0] === t.id); if (st){ state[t.id] = clamp(+t.value || st[2], st[2], st[3]); t.value = state[t.id]; } }
   render();
 });
 $('f').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.p != null){
-    const p = PRESETS[+b.dataset.p], ri = M.regions.findIndex(r => r.region === p.region);
-    state = {ri, hood:p.hood, room_type:p.room_type, property_group:p.property_group, accommodates:p.accommodates,
-      bedrooms:p.bedrooms, beds:p.beds, bathrooms:p.bathrooms, shared_bath:p.shared||0, am:[...p.am]};
-    toForm(); render(); return;
-  }
+  if (b.dataset.p != null){ state = fromPreset(PRESETS[+b.dataset.p]); toForm(); render(); return; }
   const k = b.dataset.k; if (!k) return;
-  const [,,mn,mx] = STEPS.find(s => s[0] === k), step = k === 'bathrooms' ? 0.5 : 1;
-  state[k] = Math.min(mx, Math.max(mn, state[k] + step * +b.dataset.d)); $(k).value = state[k]; render();
+  const st = STEPS.find(s => s[0] === k), inc = k === 'bathrooms' ? 0.5 : 1;
+  state[k] = clamp(state[k] + inc * +b.dataset.d, st[2], st[3]); $(k).value = state[k]; render();
 });
 
-// ---- Load --------------------------------------------------------------------
+/* ---------- Load ---------- */
+watch();
 async function loadCsv(){
-  const res = await fetch('listings.csv'); const reader = res.body.getReader(); const dec = new TextDecoder();
+  const res = await fetch('listings.csv'); if (!res.ok) throw new Error(res.status);
+  const reader = res.body.getReader(), dec = new TextDecoder();
   let txt = '', got = 0;
-  for(;;){ const {done, value} = await reader.read(); if (done) break; got += value.length; txt += dec.decode(value, {stream:true});
-    $('legend').textContent = `Loading map… ${(got/1e6).toFixed(1)} MB`; }
+  for (;;){ const {done, value} = await reader.read(); if (done) break; got += value.length; txt += dec.decode(value, {stream: true}); $('load').textContent = `Loading listings… ${(got / 1e6).toFixed(1)} MB`; }
   const lines = txt.trim().split('\n'); lines.shift();
-  PTS = lines.map(l => { const a = l.split(','); return {r:+a[0], lat:+a[1], lon:+a[2], p:+a[3], h:a.slice(4).join(',').replace(/^"|"$/g,'')}; });
-  drawMap();
+  PTS = lines.map(l => { const a = l.split(','); return {r: +a[0], lat: +a[1], lon: +a[2], p: +a[3], h: a.slice(4).join(',').replace(/^"|"$/g, '')}; });
+  const prices = PTS.map(p => p.p).sort((a, b) => a - b);
+  BINS = [.2, .4, .6, .8].map(x => q(prices, x));
+  for (const p of PTS){ p.b = binOf(p.p); const ang = Math.random() * 6.283, rad = .7 + Math.random() * .5; p.sx = .5 + Math.cos(ang) * rad; p.sy = .5 + Math.sin(ang) * rad; p.d = Math.random() * .45; }
+  // Shuffle so overlapping bins blend evenly
+  for (let i = PTS.length - 1; i > 0; i--){ const j = (Math.random() * (i + 1)) | 0; [PTS[i], PTS[j]] = [PTS[j], PTS[i]]; }
+  $('load').textContent = `${PTS.length.toLocaleString('en-AU')} listings loaded`;
+  heroHud(); introStart = performance.now(); drawHero(); drawMap();
 }
+requestAnimationFrame(loop);
+loadCsv().catch(() => { $('load').textContent = 'The map data could not be loaded.'; });
 fetch('model.json').then(r => r.json()).then(m => {
-  M = m; buildForm();
-  const saved = load();
-  const p = PRESETS[0];
-  state = saved && M.regions[saved.ri] ? saved : {ri: M.regions.findIndex(r => r.region === p.region), hood:p.hood, room_type:p.room_type,
-    property_group:p.property_group, accommodates:p.accommodates, bedrooms:p.bedrooms, beds:p.beds, bathrooms:p.bathrooms, shared_bath:0, am:[...p.am]};
-  toForm(); render(); loadCsv().catch(() => $('legend').textContent = 'The map data could not be loaded.');
-}).catch(() => { $('price').textContent = 'The model could not be loaded.'; });
+  M = m; buildForm(); story();
+  const saved = loadSaved();
+  state = saved && M.regions[saved.ri] && Array.isArray(saved.am) ? saved : fromPreset(PRESETS[0]);
+  toForm(); render();
+}).catch(() => { $('range').textContent = 'The model could not be loaded.'; });
 }
 </script>
 </body>

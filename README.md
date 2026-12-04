@@ -1,5 +1,7 @@
 # What drives Airbnb prices across Australia?
 
+**[Live demo](https://harshini-mitra.github.io/aus-airbnb/)**: a scroll-driven map of 68,595 listings, then an in-browser price estimator.
+
 A nightly-price model trained on about 69,000 active Airbnb listings across 11 Australian regions: Sydney, Melbourne, Brisbane, Tasmania, Western Australia and six regional and coastal areas. Data comes from [Inside Airbnb](https://insideairbnb.com/get-the-data/) (September 2026 scrape).
 
 ## Questions
@@ -48,4 +50,4 @@ Top price drivers (mean |SHAP|): bedrooms, neighbourhood, property type, guests 
 - [ ] Exploratory notebook: maps, price by region, seasonality from `calendar.csv.gz`
 - [ ] Under- and over-priced listing finder (`value_gap_pct` in `predictions.parquet`)
 - [ ] Text features from listing descriptions and reviews
-- [x] Browser app: fair-price estimator plus map (`app/`, built by `python src/export_app.py`)
+- [x] Browser app: scroll story and price estimator (`app/`, built by `python src/export_app.py`, deployed to GitHub Pages by `.github/workflows/pages.yml`)
