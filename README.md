@@ -48,4 +48,4 @@ Top price drivers (mean |SHAP|): bedrooms, neighbourhood, property type, guests 
 - [ ] Exploratory notebook: maps, price by region, seasonality from `calendar.csv.gz`
 - [ ] Under- and over-priced listing finder (`value_gap_pct` in `predictions.parquet`)
 - [ ] Text features from listing descriptions and reviews
-- [ ] Streamlit app: a fair-price estimator plus a map
+- [x] Browser app: fair-price estimator plus map (`app/`, built by `python src/export_app.py`)
